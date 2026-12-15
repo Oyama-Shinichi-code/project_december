@@ -24,7 +24,7 @@
         <!-- 各ページ本体（Index/Login/Tasks等の中身）がここに描画される -->
         @RenderBody()
     </main>
-    <!-- 各ページが @section Scripts { ... } で指定したページ固有のJS読み込みがここに入る -->
+    @* 各ページがsectionディレクティブ(Scripts)で指定したページ固有のJS読み込みがここに入る *@
     @RenderSection("Scripts", required: false)
 </body>
 </html>
