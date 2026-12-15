@@ -1,0 +1,31 @@
+@* このファイルについて: URL "/register" の新規登録画面。送信処理はjs/register.jsが担当する。 *@
+@page "/register"
+@using ProjectDecember.Api.Services
+@inject StaticFileVersionProvider StaticVersion
+@{
+    ViewData["Title"] = "新規登録 - project_december";
+}
+
+<div class="card">
+    <h2>新規登録</h2>
+    <p id="error-message" class="error-message" hidden></p>
+
+    <form id="register-form">
+        <label for="username">ユーザー名</label>
+        <input type="text" id="username" name="username" required autocomplete="username">
+
+        <label for="password">パスワード（8文字以上）</label>
+        <input type="password" id="password" name="password" required minlength="8" autocomplete="new-password">
+
+        <button type="submit">登録する</button>
+    </form>
+
+    <p class="switch-link">
+        既にアカウントがある場合は <a href="/login">ログイン</a>
+    </p>
+</div>
+
+@section Scripts {
+    <script src="/js/api.js?v=@StaticVersion.GetVersion("js/api.js")"></script>
+    <script src="/js/register.js?v=@StaticVersion.GetVersion("js/register.js")"></script>
+}

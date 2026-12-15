@@ -1,0 +1,15 @@
+# .claude/hooks/ のPython製フックスクリプト実行時に生成されるキャッシュ
+__pycache__/
+*.pyc
+
+.env
+.env.*
+!.env.example
+node_modules/
+*.db
+prompt_logs/
+
+# .NET ビルド成果物（C#移行に伴い追加）
+bin/
+obj/
+*.user

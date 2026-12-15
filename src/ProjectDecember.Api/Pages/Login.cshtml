@@ -1,0 +1,33 @@
+@* このファイルについて: URL "/login" のログイン画面。フォームの入力・送信処理自体はjs/login.jsが担当し、
+   このファイルはHTML構造（画面の見た目）だけを持つ。 *@
+@page "/login"
+@using ProjectDecember.Api.Services
+@inject StaticFileVersionProvider StaticVersion
+@{
+    ViewData["Title"] = "ログイン - project_december";
+}
+
+<div class="card">
+    <h2>ログイン</h2>
+    <!-- エラーメッセージの表示先。JS側でここにメッセージを差し込む -->
+    <p id="error-message" class="error-message" hidden></p>
+
+    <form id="login-form">
+        <label for="username">ユーザー名</label>
+        <input type="text" id="username" name="username" required autocomplete="username">
+
+        <label for="password">パスワード</label>
+        <input type="password" id="password" name="password" required autocomplete="current-password">
+
+        <button type="submit">ログイン</button>
+    </form>
+
+    <p class="switch-link">
+        アカウントが無い場合は <a href="/register">新規登録</a>
+    </p>
+</div>
+
+@section Scripts {
+    <script src="/js/api.js?v=@StaticVersion.GetVersion("js/api.js")"></script>
+    <script src="/js/login.js?v=@StaticVersion.GetVersion("js/login.js")"></script>
+}

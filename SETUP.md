@@ -1,0 +1,115 @@
+# セットアップ手順（新規参加者・新しいClaude Codeセッション向け）
+
+このドキュメントは、project_december に新しく参加する人（または新しいマシンでこのプロジェクトを
+開く Claude Code セッション）が、迷わず環境構築を完了できるようにするための手順書です。
+
+**Claude Codeへの指示例**:
+> 「project_december の SETUP.md を見て、必要な環境構築を一通りやって」
+
+と伝えれば、このファイルを読んで以下の手順を自動的に実行できます。
+
+---
+
+## 1. 前提環境
+
+| 項目 | 必要なバージョン | 確認コマンド |
+|---|---|---|
+| .NET SDK | 8.0.x（開発時点: 8.0.428） | `dotnet --version` |
+| Git | 任意の比較的新しいバージョン | `git --version` |
+| OS | Windows / macOS / Linux（.NET 8はクロスプラットフォーム対応） | - |
+
+エディタは Visual Studio / VS Code / Rider など、C#開発に対応していればどれでも可。
+本プロジェクトは VS Code + Claude Code 拡張での開発を想定しているが必須ではない。
+
+## 2. .NET SDK のインストール
+
+`dotnet --version` を実行してエラーになる、またはバージョンが8系でない場合はインストールが必要。
+
+### Windows の場合
+```powershell
+winget install Microsoft.DotNet.SDK.8 --accept-source-agreements --accept-package-agreements
+```
+インストール後、**ターミナル（PowerShell/ターミナルアプリ）を開き直す**こと。
+同じウィンドウのままだとPATHが反映されず `dotnet` コマンドが見つからない。
+VS Code上で作業している場合は、ウィンドウの再読み込み（コマンドパレットから
+「Developer: Reload Window」）が必要になることがある。
+
+### macOS の場合
+```bash
+brew install --cask dotnet-sdk
+```
+または https://dotnet.microsoft.com/download/dotnet/8.0 から直接インストーラーを取得。
+
+### Linux の場合
+配布元の公式手順に従う: https://learn.microsoft.com/dotnet/core/install/linux
+
+## 3. リポジトリの取得
+
+```bash
+git clone <このリポジトリのURL> project_december
+cd project_december
+```
+
+（2026-12-15時点、Gitリモート構成は未定。決まり次第このセクションに追記する）
+
+## 4. 依存パッケージの復元
+
+NuGetパッケージ（BCrypt.Net-Next, EntityFrameworkCore.Sqlite, xunit 等）は
+プロジェクトファイル（.csproj）にバージョン指定済みで記載されているため、
+手動でのインストール作業は不要。以下のコマンド一発で自動的に復元される。
+
+```bash
+dotnet restore ProjectDecember.sln
+```
+
+## 5. ビルド確認
+
+```bash
+dotnet build ProjectDecember.sln
+```
+「ビルドに成功しました」と表示され、エラー0件になることを確認する。
+
+## 6. テスト実行
+
+```bash
+dotnet test ProjectDecember.sln
+```
+18件のテスト（認証11件＋タスク管理7件）が全てパスすることを確認する。
+テストはインメモリDBを使うため、本番用のSQLiteファイル（app.db）には影響しない。
+
+## 7. アプリの起動
+
+```bash
+cd src/ProjectDecember.Api
+dotnet run
+```
+起動ログに `Now listening on: http://127.0.0.1:xxxx` と表示されたら起動成功。
+ブラウザで表示されたURL + `/login` にアクセスする（例: `http://127.0.0.1:5000/login`）。
+
+初回起動時、SQLiteのDBファイル（`app.db`）とテーブルが自動生成される
+（Entity Framework Core のマイグレーション機能による）。既存の `app.db` がある場合は
+それを引き継いで起動する。
+
+### 既にポートが使用中の場合
+別のポートを明示的に指定して起動できる。
+```bash
+dotnet run --urls http://127.0.0.1:8040
+```
+
+## 8. エディタの拡張機能（VS Code使用時）
+
+C#開発を快適にするため、以下の拡張機能の導入を推奨する。
+- C# Dev Kit（Microsoft公式）
+- SQLite Viewer（`app.db` の中身をGUIで確認したい場合）
+
+拡張機能のインストール直後は「ウィンドウの再読み込み」を求められることがある
+（.NET SDKの認識のため）。その場合は再読み込みして問題ない。
+
+## 9. 困ったときに読むドキュメント
+
+- [CLAUDE.md](CLAUDE.md): プロジェクト全体の運用ルール（コーディング規約、Git運用、ドキュメント管理など）
+- [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md): 要件定義書（何を作るか）
+- [docs/TEST_SPEC.md](docs/TEST_SPEC.md): テスト仕様一覧（何を保証しているか）
+- [docs/CLAUDE_MISTAKES.md](docs/CLAUDE_MISTAKES.md): 過去にClaude Codeが起こした不具合の傾向
+  （指示に含めると同じ不具合の再発を防げる。ただしClaude Code自身は明示指示がない限り自発的に読まない方針）
+- [work_logs/STATUS.md](work_logs/STATUS.md): 現在の開発状況のスナップショット

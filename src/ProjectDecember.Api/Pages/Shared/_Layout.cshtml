@@ -1,0 +1,30 @@
+@* === このファイルについて ===
+   全ページ共通のレイアウト（骨組み）を定義するファイル。
+   _ViewStart.cshtmlで「全ページにこのレイアウトを使う」と指定されているため、
+   他の.cshtml（Index, Login, Tasks等）は、ここで囲われたHTMLの中の
+   @RenderBody() の位置に差し込まれる形で表示される。 *@
+@using ProjectDecember.Api.Services
+@* DIコンテナからStaticFileVersionProviderを受け取り、StaticVersionという名前で使えるようにする。 *@
+@inject StaticFileVersionProvider StaticVersion
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- 各ページ側で ViewData["Title"] = "..." のように設定したタイトルがここに入る -->
+    <title>@ViewData["Title"]</title>
+    <!-- ?v=... はキャッシュ回避用のバージョン番号（style.cssの最終更新時刻）。詳細はCLAUDE.md参照 -->
+    <link rel="stylesheet" href="/css/style.css?v=@StaticVersion.GetVersion("css/style.css")">
+</head>
+<body>
+    <header class="app-header">
+        <h1><a href="/">project_december</a></h1>
+    </header>
+    <main class="app-main">
+        <!-- 各ページ本体（Index/Login/Tasks等の中身）がここに描画される -->
+        @RenderBody()
+    </main>
+    <!-- 各ページが @section Scripts { ... } で指定したページ固有のJS読み込みがここに入る -->
+    @RenderSection("Scripts", required: false)
+</body>
+</html>
