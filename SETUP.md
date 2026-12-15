@@ -46,11 +46,14 @@ brew install --cask dotnet-sdk
 ## 3. リポジトリの取得
 
 ```bash
-git clone <このリポジトリのURL> project_december
+git clone https://github.com/Oyama-Shinichi-code/project_december.git
 cd project_december
+git checkout dev
 ```
 
-（2026-12-15時点、Gitリモート構成は未定。決まり次第このセクションに追記する）
+- `main`ブランチ: 安定版（「確実に動くもの」だけを時々反映）。
+- `dev`ブランチ: 日常の開発用。**基本的にはこちらで作業する。**
+- clone直後のデフォルトブランチは`main`なので、作業前に必ず`git checkout dev`で切り替えること。
 
 ## 4. 依存パッケージの復元
 
