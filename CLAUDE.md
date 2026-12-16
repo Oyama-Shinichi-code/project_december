@@ -36,6 +36,7 @@
   技術スタックの詳細は「依存関係・環境」セクション参照。
 - **`.bat`ファイルに日本語コメント等を書く場合は、文字コードをUTF-8ではなく Shift-JIS(cp932) で保存すること。**
   UTF-8のまま保存すると、Windowsの`cmd.exe`が日本語部分を正しく解釈できず、ダブルクリック実行時に一瞬でウィンドウが閉じて終了する（2026-11-27、`start_server.bat`で実際に発生し原因判明。C#移行後も`start_server.bat`は維持しているため引き続き有効）。
+  **cp932で正しく保存していても、VS Codeの統合ターミナル等UTF-8設定のシェルから`cmd /c`経由で実行すると同じ文字化けが再発する（2026-12-16判明）。** `.bat`は必ずエクスプローラーから直接ダブルクリックして実行する運用とし、その旨をファイル内コメントにも明記する（詳細は[docs/CLAUDE_MISTAKES.md](docs/CLAUDE_MISTAKES.md)項目4参照）。
 
 ## 依存関係・環境
 - **言語/フレームワーク: C# / ASP.NET Core 8 (.NET 8 SDK)。** Webアプリ本体は `src/ProjectDecember.Api/`（Controllers, Models, DTOs, Services, Pages, wwwroot）。
