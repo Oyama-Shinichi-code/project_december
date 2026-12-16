@@ -1,0 +1,48 @@
+@* このファイルについて: URL "/admin/users" の管理者用メンバー一覧画面。
+   ログイン中ユーザーの一覧を表示し、各ユーザーを管理者(Admin)に昇格・一般メンバー(Member)に
+   降格させる操作ができる。管理者以外がアクセスした場合は403応答になるため、
+   js/admin-users.js側でその場合は画面にエラーメッセージを出す
+   （Step1時点ではプロフィール閲覧機能はまだ無く、役割の切り替えのみ）。 *@
+@page "/admin/users"
+@using ProjectDecember.Api.Services
+@inject StaticFileVersionProvider StaticVersion
+@{
+    ViewData["Title"] = "メンバー管理 - project_december";
+}
+
+<div class="card card-wide">
+    <h2>メンバー管理</h2>
+    <p id="admin-error-message" class="error-message" hidden></p>
+
+    <table class="admin-user-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>ユーザー名</th>
+                <th>役割</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <!-- ユーザー一覧がここにJSで動的に挿入される -->
+        <tbody id="admin-user-list"></tbody>
+    </table>
+</div>
+
+<!-- テーブル1行分の表示テンプレート -->
+<template id="admin-user-row-template">
+    <tr>
+        <td class="admin-user-id"></td>
+        <td class="admin-user-username"></td>
+        <td class="admin-user-role"></td>
+        <td>
+            <button type="button" class="admin-promote-button">管理者にする</button>
+            <button type="button" class="admin-demote-button">メンバーに戻す</button>
+        </td>
+    </tr>
+</template>
+
+@section Scripts {
+    <script src="/js/api.js?v=@StaticVersion.GetVersion("js/api.js")"></script>
+    <script src="/js/header.js?v=@StaticVersion.GetVersion("js/header.js")"></script>
+    <script src="/js/admin-users.js?v=@StaticVersion.GetVersion("js/admin-users.js")"></script>
+}

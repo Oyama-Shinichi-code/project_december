@@ -76,4 +76,13 @@ const api = {
 
     // タスクを削除する。TasksController.DeleteTask に対応。
     deleteTask: (taskId) => apiRequest(`/api/tasks/${taskId}`, "DELETE"),
+
+    // 全ユーザーの一覧を取得する（管理者専用）。AdminController.ListUsers に対応。
+    listUsers: () => apiRequest("/api/admin/users", "GET"),
+
+    // 指定ユーザーを管理者に昇格させる（管理者専用）。AdminController.PromoteToAdmin に対応。
+    promoteUser: (userId) => apiRequest(`/api/admin/users/${userId}/promote`, "POST"),
+
+    // 指定ユーザーを一般メンバーに降格させる（管理者専用）。AdminController.DemoteToMember に対応。
+    demoteUser: (userId) => apiRequest(`/api/admin/users/${userId}/demote`, "POST"),
 };

@@ -18,7 +18,25 @@
 </head>
 <body>
     <header class="app-header">
-        <h1><a href="/">project_december</a></h1>
+        <div class="app-header-top">
+            <h1><a href="/">project_december</a></h1>
+            <!--
+                ログイン中ユーザー情報（ユーザー名・役割バッジ）。
+                js/header.jsが/api/auth/meで取得した内容をここに埋め込む。
+                未ログイン画面（Login/Register）ではheader.js自体を読み込まないため、
+                hiddenのまま（＝何も表示されない）になる。
+            -->
+            <div id="header-user-info" class="header-user-info" hidden>
+                <span id="header-username"></span>
+                <span id="header-role-badge" class="role-badge"></span>
+            </div>
+        </div>
+        <!-- ナビゲーションメニュー。タスク管理以外の機能（プロフィール、管理者用画面等）を
+             今後ここに追加していく。管理者専用リンクはheader.js側で表示/非表示を切り替える。 -->
+        <nav id="header-nav" class="header-nav" hidden>
+            <a href="/tasks">タスク管理</a>
+            <a id="header-admin-link" href="/admin/users" hidden>メンバー管理</a>
+        </nav>
     </header>
     <main class="app-main">
         <!-- 各ページ本体（Index/Login/Tasks等の中身）がここに描画される -->

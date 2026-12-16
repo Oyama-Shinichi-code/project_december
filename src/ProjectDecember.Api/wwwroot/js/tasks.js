@@ -2,7 +2,6 @@
 // タスク一覧画面（Pages/Tasks.cshtml）専用のロジック。本アプリのメイン画面を動かすスクリプト。
 // タスクの作成・一覧表示・編集・削除・完了切替、およびログアウト・アカウント削除の処理を行う。
 
-const currentUsernameEl = document.getElementById("current-username");
 const errorMessageEl = document.getElementById("error-message");
 const logoutButton = document.getElementById("logout-button");
 const taskCreateForm = document.getElementById("task-create-form");
@@ -155,19 +154,17 @@ async function loadTasks() {
 }
 
 /**
- * ログイン状態を確認し、ユーザー名を画面に表示する。
+ * ログイン状態を確認する。
  * 未ログインの場合はログイン画面にリダイレクトする
  * （このページは本来ログイン必須だが、直接URLを叩かれた場合の保険として行う）。
+ * ユーザー名・役割の表示自体はヘッダー共通スクリプト（js/header.js）が担当する。
  */
-async function loadCurrentUser() {
+async function requireLogin() {
     const result = await api.me();
 
     if (!result.ok) {
         window.location.href = "/login";
-        return;
     }
-
-    currentUsernameEl.textContent = result.data.username;
 }
 
 // タスク新規作成フォームの送信処理。
@@ -231,6 +228,6 @@ deleteAccountForm.addEventListener("submit", async (event) => {
 
 // ページが読み込まれたタイミングで、ユーザー情報とタスク一覧を取得する。
 (async () => {
-    await loadCurrentUser();
+    await requireLogin();
     await loadTasks();
 })();

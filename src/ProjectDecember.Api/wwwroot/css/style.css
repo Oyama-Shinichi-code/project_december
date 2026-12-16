@@ -297,3 +297,85 @@ form button:hover {
 .task-delete-button {
     color: #c0392b;
 }
+
+/* ===== ヘッダー（ユーザー情報・ナビゲーションメニュー） ===== */
+/* 2026-12-16、管理者/メンバー機能(Step1)導入に伴い、全ページ共通ヘッダーに
+   ログイン中ユーザー情報とナビゲーションメニューを追加した。 */
+
+.app-header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.header-user-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: white;
+    font-size: 14px;
+}
+
+/* hidden属性はdisplay指定のある要素では無効化されてしまうことがあるため、
+   必ずこのルールを添えて優先されるようにする（CLAUDE.md参照）。 */
+.header-user-info[hidden],
+.header-nav[hidden] {
+    display: none;
+}
+
+.role-badge {
+    background-color: rgba(255, 255, 255, 0.25);
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 12px;
+}
+
+.role-badge-admin {
+    background-color: #d4a017;
+}
+
+.header-nav {
+    display: flex;
+    gap: 16px;
+    margin-top: 8px;
+}
+
+.header-nav a {
+    color: white;
+    text-decoration: none;
+    font-size: 14px;
+    opacity: 0.9;
+}
+
+.header-nav a:hover {
+    opacity: 1;
+    text-decoration: underline;
+}
+
+/* ===== 管理者用メンバー一覧画面 ===== */
+
+.card-wide {
+    max-width: 720px;
+}
+
+.admin-user-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
+}
+
+.admin-user-table th,
+.admin-user-table td {
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid #e5e5e5;
+}
+
+.admin-promote-button,
+.admin-demote-button {
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-size: 13px;
+    color: #2d6a4f;
+}
