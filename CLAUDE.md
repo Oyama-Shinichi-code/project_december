@@ -41,7 +41,11 @@
 ## 依存関係・環境
 - **言語/フレームワーク: C# / ASP.NET Core 8 (.NET 8 SDK)。** Webアプリ本体は `src/ProjectDecember.Api/`（Controllers, Models, DTOs, Services, Pages, wwwroot）。
 - ソリューションファイルは `ProjectDecember.sln`（プロジェクトルート直下）。`dotnet build` / `dotnet test` はこのsln、またはルートで実行する。
-- DB: SQLite（`Microsoft.EntityFrameworkCore.Sqlite`）。接続文字列は `src/ProjectDecember.Api/appsettings.json` の `ConnectionStrings:DefaultConnection`。DBファイル本体はプロジェクトルート直下の `app.db`（起動時に`EnsureCreated()`で自動作成、専用のマイグレーションコマンドは現時点では用意していない）。
+- DB: SQLite（`Microsoft.EntityFrameworkCore.Sqlite`）。接続文字列は `src/ProjectDecember.Api/appsettings.json` の `ConnectionStrings:DefaultConnection`。DBファイル本体はプロジェクトルート直下の `app.db`。
+  - **2026-12-16、`EnsureCreated()`からEF Coreマイグレーション（`Migrate()`）方式に変更した。** `EnsureCreated()`は「DBファイルが存在しない場合のみ」スキーマを作る仕組みで、既存DBへのカラム追加等は反映されない（Roleカラム追加時に`table Users has no column named Role`エラーが発生し判明）。
+  - マイグレーション実行には`dotnet-ef`ツールを使う。プロジェクトルートの`.config/dotnet-tools.json`にローカルツールとして登録済みなので、新メンバーは`dotnet tool restore`を一度実行すれば使えるようになる。
+  - **モデル（`src/ProjectDecember.Api/Models/`配下）を変更したら、必ず`src/ProjectDecember.Api`配下で`dotnet tool run dotnet-ef migrations add <変更内容を表す名前> --output-dir Migrations`を実行し、生成された`Migrations/`配下のファイルもコミットすること。** Program.cs側のモデルを直すだけでは既存DBには反映されない。
+  - テスト環境（`CustomWebApplicationFactory`）はSQLiteではなくInMemoryプロバイダーを使っており、InMemoryは`Migrate()`に対応していないため、Program.cs側で`db.Database.IsRelational()`を見て本番(SQLite)のときだけ`Migrate()`、それ以外（InMemory）は呼ばない分岐にしている。
 - パスワードハッシュ: `BCrypt.Net-Next`。
 - セッション認証: ASP.NET Coreの標準セッション機能（Cookieベース、`ISession`）。ユーザーIDをセッションに保存し、`CurrentUserAccessor`サービス経由でログイン中ユーザーを取得する。
 - JSONのプロパティ名は、Python版(FastAPI)との互換性のため `snake_case`（`due_date`, `is_done`等）に統一している（`Program.cs`の`SnakeCaseNamingPolicy`）。新しいDTOを追加する際もこの命名規則に従う（フロントエンドのJSもsnake_case前提で書かれている）。
@@ -91,6 +95,13 @@
   - 命名規則・コーディング規約自体の変更（プロジェクト全体に影響するルール変更）
 - 確認が不要な小〜中規模の変更（個別機能の追加・バグ修正・既存ファイル内の調整など）は通常通り進めてよい。迷う場合は確認する側に倒す。
 - 将来的にはマージ作業やコンフリクト解消もClaude Codeが手伝う想定（2026-12-15時点ではまだリモート運用の詳細は未確定のため、具体的な手順は固まり次第このセクションに追記する）。
+
+### pull後に必須の作業（2026-12-16、EF Coreマイグレーション導入時に追加）
+- **このdevブランチをpullした後、以下の対応をしないとアプリが正常に動かない（起動時エラーになる）。** もう一人の開発者側のClaude Codeも、pull直後にこのセクションを確認し、該当する場合は本人に一声かけてから対応すること。
+  1. **`dotnet tool restore`をプロジェクトルートで実行する。** `.config/dotnet-tools.json`でEF Coreのマイグレーションコマンド(`dotnet-ef`)をローカルツールとして管理しているため、これを実行しないと `dotnet tool run dotnet-ef migrations add ...` が使えない（モデル変更時に必要）。
+  2. **手元に古い`app.db`（このマイグレーション導入より前に一度でもアプリを起動して作られたファイル）が残っている場合は削除すること。** 旧`app.db`はEF Coreのマイグレーション履歴テーブル(`__EFMigrationsHistory`)を持たないため、新しいコードで起動すると「テーブルが既に存在します」エラーで起動に失敗する。削除すればアプリ起動時に最新スキーマで自動的に作り直される（ローカル専用アプリのためこの運用で問題ない。詳細は[docs/CLAUDE_MISTAKES.md](docs/CLAUDE_MISTAKES.md)項目10参照）。
+  3. 以後、`src/ProjectDecember.Api/Models/`配下のモデルを変更したときは、必ず`src/ProjectDecember.Api`配下で`dotnet tool run dotnet-ef migrations add <変更内容を表す名前> --output-dir Migrations`を実行し、生成された`Migrations/`配下のファイルもコミットに含めること（詳細は「依存関係・環境」セクション参照）。
+- このセクションの内容は、EF Coreマイグレーション導入という一度きりの移行に伴う注意喚起であり、今後の同種の変更（新しいローカルツール追加、DB初期化方式の変更等）があれば、同じ形式でこのセクションに追記していく。
 
 ## セキュリティ
 - 秘密情報（APIキー、パスワード等）はコードやコミットに含めない。`.env` 等は `.gitignore` で除外する。
