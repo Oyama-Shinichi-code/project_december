@@ -1,0 +1,160 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
+
+namespace ProjectDecember.Api.Tests;
+
+/// <summary>
+/// プロフィール（スキルシート）機能のテスト。
+///
+/// 注意: 他のテストクラスと同じCustomWebApplicationFactoryを共有するため、
+/// テストメソッドごとに一意なユーザー名を使ってデータの衝突を避けている。
+/// </summary>
+public class ProfileTests : IClassFixture<CustomWebApplicationFactory>
+{
+    private readonly CustomWebApplicationFactory _factory;
+
+    public ProfileTests(CustomWebApplicationFactory factory)
+    {
+        _factory = factory;
+    }
+
+    private HttpClient CreateClientWithCookies()
+    {
+        return _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            HandleCookies = true,
+        });
+    }
+
+    private static async System.Threading.Tasks.Task RegisterAndLoginAsync(HttpClient client, string username, string password = "password123")
+    {
+        await client.PostAsJsonAsync("/api/auth/register", new { username, password });
+        await client.PostAsJsonAsync("/api/auth/login", new { username, password });
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task GetProfile_RequiresLogin()
+    {
+        // 未ログイン状態でプロフィールを取得しようとすると401になることを確認する。
+        var client = CreateClientWithCookies();
+
+        var response = await client.GetAsync("/api/profile");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task GetProfile_BeforeAnySave_ReturnsEmptyProfile()
+    {
+        // 一度も保存していないユーザーでも、空のプロフィールが200で返ることを確認する。
+        var client = CreateClientWithCookies();
+        await RegisterAndLoginAsync(client, "profileuser1");
+
+        var response = await client.GetAsync("/api/profile");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("full_name").ValueKind);
+        Assert.Equal(0, body.GetProperty("skills").GetArrayLength());
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task UpdateProfile_ThenGet_ReturnsSavedValues()
+    {
+        // 基本情報・スキル・資格・作業経歴を保存し、取得結果に反映されることを確認する。
+        var client = CreateClientWithCookies();
+        await RegisterAndLoginAsync(client, "profileuser2");
+
+        var updateRequest = new
+        {
+            full_name = "山田太郎",
+            furigana_name = "ヤマダタロウ",
+            birth_date = "1990-05-10",
+            address = "東京都",
+            skills = new[]
+            {
+                new { category = "開発言語", name = "C#", level = "B" },
+            },
+            certifications = new[]
+            {
+                new { acquired_date = "2015-04-01", name = "基本情報技術者" },
+            },
+            work_histories = new[]
+            {
+                new
+                {
+                    period_from = "2020-04-01",
+                    period_to = (string?)null,
+                    process = "3：詳細設計,4：製造工程",
+                    role = "PL",
+                    hardware_os_db = "Windows, SQL Server",
+                    languages_and_tools = "C#, ASP.NET Core",
+                },
+            },
+        };
+
+        var updateResponse = await client.PutAsJsonAsync("/api/profile", updateRequest);
+        Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
+
+        var getResponse = await client.GetAsync("/api/profile");
+        var body = await getResponse.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal("山田太郎", body.GetProperty("full_name").GetString());
+        Assert.Equal("ヤマダタロウ", body.GetProperty("furigana_name").GetString());
+        // 年齢はDBに保存せず生年月日から計算して返す。
+        Assert.True(body.GetProperty("age").GetInt32() > 0);
+
+        Assert.Equal(1, body.GetProperty("skills").GetArrayLength());
+        Assert.Equal("C#", body.GetProperty("skills")[0].GetProperty("name").GetString());
+
+        Assert.Equal(1, body.GetProperty("certifications").GetArrayLength());
+        Assert.Equal("基本情報技術者", body.GetProperty("certifications")[0].GetProperty("name").GetString());
+
+        Assert.Equal(1, body.GetProperty("work_histories").GetArrayLength());
+        Assert.Equal("PL", body.GetProperty("work_histories")[0].GetProperty("role").GetString());
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task UpdateProfile_Twice_ReplacesSkillsEntirely()
+    {
+        // 2回目の更新では、1回目に登録したスキルが残らず上書きされることを確認する
+        // （「全件まとめて上書き」方式の検証）。
+        var client = CreateClientWithCookies();
+        await RegisterAndLoginAsync(client, "profileuser3");
+
+        await client.PutAsJsonAsync("/api/profile", new
+        {
+            skills = new[] { new { category = "環境", name = "Windows", level = (string?)null } },
+        });
+
+        await client.PutAsJsonAsync("/api/profile", new
+        {
+            skills = new[] { new { category = "DB", name = "Oracle", level = (string?)null } },
+        });
+
+        var getResponse = await client.GetAsync("/api/profile");
+        var body = await getResponse.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(1, body.GetProperty("skills").GetArrayLength());
+        Assert.Equal("Oracle", body.GetProperty("skills")[0].GetProperty("name").GetString());
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task Profile_IsIsolatedPerUser()
+    {
+        // 他人が保存したプロフィールが見えないことを確認する。
+        var client = CreateClientWithCookies();
+
+        await RegisterAndLoginAsync(client, "profileowner1");
+        await client.PutAsJsonAsync("/api/profile", new { full_name = "所有者本人" });
+        await client.PostAsync("/api/auth/logout", null);
+
+        await RegisterAndLoginAsync(client, "profileintruder1");
+        var response = await client.GetAsync("/api/profile");
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("full_name").ValueKind);
+    }
+}

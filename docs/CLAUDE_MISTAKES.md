@@ -287,6 +287,35 @@ IIFEで包む、またはES Modules化してファイルごとのスコープを
 
 ---
 
+## 12. ASP.NET Coreのコントローラー引数名がDTOのプロパティ名と衝突し、モデルバインドが壊れる
+
+**何が起きたか**
+プロフィール（スキルシート）更新API（`PUT /api/profile`）に、`ProfileUpdateRequest`型の
+JSONボディを送ると、実際には値が入っているフィールド（`full_name`等）まで
+「JSON値を文字列に変換できない」という趣旨の400エラーが返ってきた。
+
+**原因**
+コントローラーのアクションメソッドを
+`UpdateMyProfile([FromBody] ProfileUpdateRequest request)`という形で書いていたが、
+`ProfileUpdateRequest`自体に`Request`というプロパティ（本人希望記入欄。JSON上は
+`SnakeCaseNamingPolicy`により`request`キーになる）が存在していた。
+引数名`request`とプロパティ名（JSON上のキー）`request`が同じ文字列になったことで、
+ASP.NET Coreのモデルバインダーが混同し、リクエストボディ全体を正しく
+`ProfileUpdateRequest`型にバインドできなくなっていた。
+
+**対策・今後の指示例**
+引数名を`request`から`body`にリネームして解消した
+（`ProfileController.UpdateMyProfile([FromBody] ProfileUpdateRequest body)`）。
+今後、`[FromBody]`で受け取るDTOにそのクラス名と紛らわしいプロパティ（特に"Request"
+"Response"のような一般的すぎる単語）がある場合、アクションメソッドの引数名を
+そのプロパティ名と同じ文字列にしないよう注意する。
+
+> 「コントローラーのアクションメソッドで`[FromBody]`の引数名を決めるときは、
+> そのDTOクラスが持つプロパティ名（特にJSON変換後のsnake_caseキー名）と
+> 同じ文字列にならないか確認して。怪しい場合は`body`のような汎用的な名前にして」
+
+---
+
 ## 今後の運用
 
 - **このファイルは、ユーザーがClaude Codeへの指示を書く際に先回りで注意点を伝えるための資料。**

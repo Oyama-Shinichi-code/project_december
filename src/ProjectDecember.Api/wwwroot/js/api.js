@@ -94,4 +94,10 @@ const api = {
 
     // 新しいカテゴリーを作成する。CategoriesController.CreateCategory に対応。
     createCategory: (name) => apiRequest("/api/categories", "POST", { name }),
+
+    // ログイン中ユーザー自身のプロフィール（スキルシート）を取得する。ProfileController.GetMyProfile に対応。
+    getProfile: () => apiRequest("/api/profile", "GET"),
+
+    // ログイン中ユーザー自身のプロフィールを更新する（全項目まとめて上書き）。ProfileController.UpdateMyProfile に対応。
+    updateProfile: (profile) => apiRequest("/api/profile", "PUT", profile),
 };
