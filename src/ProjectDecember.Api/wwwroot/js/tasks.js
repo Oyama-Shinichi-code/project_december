@@ -3,6 +3,7 @@
 // タスクの作成・一覧表示・編集・削除・完了切替、およびログアウト・アカウント削除の処理を行う。
 
 const errorMessageEl = document.getElementById("error-message");
+const tasksCurrentUsernameEl = document.getElementById("tasks-current-username");
 const logoutButton = document.getElementById("logout-button");
 const taskCreateForm = document.getElementById("task-create-form");
 const taskListEl = document.getElementById("task-list");
@@ -243,14 +244,18 @@ async function loadTasks() {
  * ログイン状態を確認する。
  * 未ログインの場合はログイン画面にリダイレクトする
  * （このページは本来ログイン必須だが、直接URLを叩かれた場合の保険として行う）。
- * ユーザー名・役割の表示自体はヘッダー共通スクリプト（js/header.js）が担当する。
+ * 役割バッジ等の表示自体はヘッダー共通スクリプト（js/header.js）が担当するが、
+ * ログアウトボタンの隣の「◯◯さん」表示はこのページ固有の見た目のためここで行う。
  */
 async function requireLogin() {
     const result = await api.me();
 
     if (!result.ok) {
         window.location.href = "/login";
+        return;
     }
+
+    tasksCurrentUsernameEl.textContent = `${result.data.username}さん`;
 }
 
 // タスク新規作成フォームの送信処理。

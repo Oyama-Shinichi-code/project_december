@@ -11,7 +11,12 @@
 
 <div class="card">
     <div class="tasks-header">
-        <!-- ログイン中ユーザー名・役割はヘッダー（_Layout.cshtml）側に表示を一本化したため、ここでは操作ボタンのみ -->
+        <!-- ログイン中ユーザー名は「◯◯さん」の形で表示する（JS側（tasks.js）が
+             /api/auth/me の結果から埋め込む）。ヘッダー（_Layout.cshtml）側にも
+             ユーザー名表示はあるが、こちらはログアウトボタンのすぐ隣に置くための表示。
+             .tasks-header に justify-content: space-between を設定しているため、
+             この要素を追加すると自動的にログアウトボタンが右寄せになる。 -->
+        <span id="tasks-current-username" class="tasks-current-username"></span>
         <div class="tasks-header-buttons">
             <button id="logout-button" type="button">ログアウト</button>
         </div>
