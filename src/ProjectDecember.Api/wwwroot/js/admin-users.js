@@ -14,7 +14,11 @@ const userRowTemplate = document.getElementById("admin-user-row-template");
 const INITIAL_ADMIN_USERNAME = "master_admin";
 
 // UserRole列挙型（Models/UserRole.cs）の値。Admin=1, Member=0。
-const ADMIN_ROLE_VALUE = 1;
+// header.js側でも同じ値を ADMIN_ROLE_VALUE という名前で定義しており、このページでは
+// header.jsと一緒に読み込まれるため、同名のconstを再度宣言するとSyntaxErrorで
+// スクリプト全体が実行されなくなってしまう（ユーザー一覧が表示されない不具合の原因になった）。
+// そのため、このファイル内だけで使う別名にしている。
+const ADMIN_USERS_ROLE_VALUE = 1;
 
 function showError(message) {
     errorMessageEl.textContent = message;
@@ -30,7 +34,7 @@ function buildUserRow(user) {
 
     row.querySelector(".admin-user-id").textContent = user.id;
     row.querySelector(".admin-user-username").textContent = user.username;
-    row.querySelector(".admin-user-role").textContent = user.role === ADMIN_ROLE_VALUE ? "管理者" : "メンバー";
+    row.querySelector(".admin-user-role").textContent = user.role === ADMIN_USERS_ROLE_VALUE ? "管理者" : "メンバー";
 
     const promoteButton = row.querySelector(".admin-promote-button");
     const demoteButton = row.querySelector(".admin-demote-button");
@@ -39,7 +43,7 @@ function buildUserRow(user) {
         // 固定の初期管理者は役割変更の対象外なので、操作ボタン自体を出さない。
         promoteButton.hidden = true;
         demoteButton.hidden = true;
-    } else if (user.role === ADMIN_ROLE_VALUE) {
+    } else if (user.role === ADMIN_USERS_ROLE_VALUE) {
         // 既に管理者のユーザーには「降格」ボタンのみ表示する。
         promoteButton.hidden = true;
     } else {
