@@ -8,6 +8,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using ProjectDecember.Api.Data;
+using ProjectDecember.Api.Models;
 using ProjectDecember.Api.Services;
 
 // アプリ全体の設定を組み立てるためのビルダーを作成する（起動時のコマンドライン引数argsを渡す）。
@@ -65,10 +66,44 @@ var app = builder.Build();
 
 // アプリ起動時にDBマイグレーションを自動適用する（ローカル実行専用アプリのため、
 // 専用のマイグレーション実行コマンドを別途用意せず、起動時に最新化する方針とする）。
+//
+// 2026-12-16、EnsureCreated()からMigrate()に変更した。EnsureCreated()は
+// 「DBファイルが存在しない場合にのみ」スキーマを作る仕組みで、既存のapp.dbに対しては
+// 何もしない。そのため、モデルにカラムを追加しても既存DBには反映されず
+// 「no such column」エラーになる不具合が発生した。Migrate()であれば、
+// Migrations/ フォルダに記録されたスキーマ変更履歴を使って既存DBを安全に更新できる。
+// モデルを変更した場合は、このプロジェクト(src/ProjectDecember.Api)配下で
+// `dotnet tool run dotnet-ef migrations add <変更内容を表す名前>` を実行し、
+// 生成されたMigrations/配下のファイルもコミットすること（このファイルを更新するだけでは
+// 既存DBには反映されない点に注意）。
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    db.Database.EnsureCreated();
+
+    // テスト環境(CustomWebApplicationFactory)ではSQLiteの代わりにInMemoryプロバイダーを
+    // 使っており、InMemoryはMigrate()に対応していない（マイグレーション自体が不要なため）。
+    // そのためテスト側で既にEnsureCreated()されている場合はここでは何もしない。
+    if (db.Database.IsRelational())
+    {
+        db.Database.Migrate();
+    }
+
+    // 固定ユーザー名(master_admin)の管理者アカウントが存在しない場合は自動作成する。
+    // チーム全員の環境で必ず同じ管理者アカウントが存在する状態を保証するための処理
+    // （乱数でユーザー名やパスワードを生成すると、環境ごとに異なってしまい共有できないため）。
+    if (!db.Users.Any(u => u.Username == User.InitialAdminUsername))
+    {
+        var initialAdminPassword = builder.Configuration["InitialAdmin:Password"]
+            ?? throw new InvalidOperationException("InitialAdmin:Password が appsettings.json に設定されていません。");
+
+        db.Users.Add(new User
+        {
+            Username = User.InitialAdminUsername,
+            HashedPassword = PasswordHasher.Hash(initialAdminPassword),
+            Role = UserRole.Admin,
+        });
+        db.SaveChanges();
+    }
 }
 
 // Configure the HTTP request pipeline.

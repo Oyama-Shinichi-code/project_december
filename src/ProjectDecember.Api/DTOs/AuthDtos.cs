@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using ProjectDecember.Api.Models;
 
 namespace ProjectDecember.Api.DTOs;
 
@@ -51,4 +52,7 @@ public class UserResponse
 {
     public int Id { get; set; }
     public string Username { get; set; } = string.Empty;
+
+    // フロントエンド側で管理者向けメニューの表示切り替え等に使う権限区分。
+    public UserRole Role { get; set; }
 }

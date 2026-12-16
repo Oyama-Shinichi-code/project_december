@@ -223,6 +223,35 @@ RazorはHTMLコメント（`<!-- -->`）の中身も「Razor構文として解�
 
 ---
 
+## 10. `EnsureCreated()`方式のままモデルにカラムを追加し、既存DBで起動エラー
+
+**何が起きたか**
+`User`モデルに`Role`プロパティ（管理者/メンバー区分のStep1）を追加したあと、
+既に存在していた`app.db`に対してアプリを起動したところ、ユーザー登録時に
+`SQLite Error 1: 'table Users has no column named Role'`で失敗した。
+
+**原因**
+`Program.cs`は当時`db.Database.EnsureCreated()`を使っており、これは
+「DBファイルがまだ存在しない場合にのみ」スキーマを作成する仕組みだった。
+既にDBファイルが存在する場合は何もしないため、モデルにカラムを追加しても
+既存のDBには反映されない。ローカル実行専用アプリのため「起動時に自動で
+最新化されるはず」という前提で設計していたが、この前提自体が誤りだった。
+
+**対策・今後の指示例**
+EF Coreの正式なマイグレーション機構（`dotnet-ef`）に切り替えて解決した。
+- `.config/dotnet-tools.json`にローカルツールとして`dotnet-ef`を登録済み（新メンバーは`dotnet tool restore`を1回実行すればよい）。
+- `Program.cs`は`EnsureCreated()`ではなく`Migrate()`を使う（テスト環境のInMemoryプロバイダーは`Migrate()`非対応のため、`IsRelational()`で分岐している）。
+- **今後モデルを変更したら、必ず`src/ProjectDecember.Api`配下で以下を実行し、生成された`Migrations/`配下のファイルもコミットすること。**
+  ```
+  dotnet tool run dotnet-ef migrations add <変更内容を表す名前> --output-dir Migrations
+  ```
+  これを忘れてモデルだけ変更すると、今回と同じ「既存DBに新しいカラムが反映されない」エラーが再発する。
+- 既に`EnsureCreated()`方式で作られていた古い`app.db`は、マイグレーション履歴テーブル（`__EFMigrationsHistory`）を持たないため、切り替え後に`Migrate()`を実行すると「テーブルが既に存在する」エラーになる。ローカル専用アプリのため、このケースは`app.db`を削除して作り直す運用とした（2026-12-16時点のデータはテスト用のみだったため許容）。
+
+> 「DBモデル（Models/配下）を変更するときは、変更後に`dotnet tool run dotnet-ef migrations add <名前> --output-dir Migrations`（`src/ProjectDecember.Api`配下で実行）も必ず行って、生成されたMigrations配下のファイルもコミットして」
+
+---
+
 ## 今後の運用
 
 - **このファイルは、ユーザーがClaude Codeへの指示を書く際に先回りで注意点を伝えるための資料。**

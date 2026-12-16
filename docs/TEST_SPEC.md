@@ -41,6 +41,7 @@ dotnet test ProjectDecember.sln
 - ログイン状態はセッションCookieで管理する。ログインするとCookieが発行され、以降のリクエストはそのCookieで本人確認される。
 - ユーザー名・パスワードが違う場合と、ユーザー名自体が存在しない場合は、同じ401エラーメッセージを返す（ユーザー名の存在を外部に推測されないようにするため）。
 - アカウント削除は誤操作・第三者による削除を防ぐため、本人確認としてパスワードの再入力を必須とする（画面上は確認モーダルでパスワード入力を求める）。
+- **2026-12-16、管理者/メンバー機能(Step1)を追加。** `UserResponse`に`role`（0=Member, 1=Admin）が含まれるようになった。新規登録ユーザーは常にMember。固定の初期管理者アカウント(`master_admin`)は`DELETE /api/auth/me`で削除しようとすると403になる（詳細は下記「管理者機能」セクション参照）。
 
 ---
 
@@ -69,6 +70,32 @@ dotnet test ProjectDecember.sln
 - タスクのタイトルは必須、詳細（description）と期限（due_date）は任意。
 - 更新APIは「指定したフィールドだけ」を変更する部分更新方式（PATCH）。
 - タスク一覧の並び順は期限日の昇順で固定（期限未設定のタスクは常に最後）。並び替え方法の切り替えは未実装（将来の拡張候補）。
+
+---
+
+## 管理者機能（`tests_dotnet/ProjectDecember.Api.Tests/AdminTests.cs`）
+
+ベースURL: `/api/admin`
+
+**2026-12-16導入。** 管理者がメンバーのプロフィール情報を閲覧し案件マッチングを行う、という将来構想のStep1として、
+まず「管理者/メンバーの役割分離」と「管理者が常に1人以上存在することの保証」のみを実装した
+（プロフィール登録・閲覧機能、案件マッチング機能自体はStep2以降で追加予定。詳細はCLAUDE.md参照）。
+
+| テスト名 | 確認している仕様 |
+|---|---|
+| `InitialAdmin_CanLogin_AndHasAdminRole` | アプリ起動時に固定ユーザー名`master_admin`の管理者アカウントが自動作成（シード）されており、ログインすると`role`がAdmin(1)として返る。 |
+| `NewlyRegisteredUser_HasMemberRole` | 新規登録（`POST /api/auth/register`）したユーザーは常に`role`がMember(0)になる。 |
+| `ListUsers_AsNonAdmin_Returns403` | 一般メンバーが管理者用のユーザー一覧（`GET /api/admin/users`）を呼ぶと403エラーになる。 |
+| `ListUsers_AsAdmin_ReturnsAllUsers` | 管理者としてログインすれば、登録済みの全ユーザー一覧が取得できる。 |
+| `PromoteThenDemote_ChangesRole` | 管理者が他ユーザーを昇格（`POST /api/admin/users/{id}/promote`）するとAdminになり、降格（`POST /api/admin/users/{id}/demote`）するとMemberに戻る。 |
+| `InitialAdmin_CannotBeDeleted` | 固定の初期管理者(`master_admin`)は、本人が正しいパスワードで`DELETE /api/auth/me`を呼んでも403になり削除されない。 |
+| `InitialAdmin_CannotBeDemoted` | 固定の初期管理者(`master_admin`)に対して降格API（`POST /api/admin/users/{id}/demote`）を呼んでも403になりRoleが変わらない。 |
+
+### このコードから分かる仕様（補足）
+- 初期管理者のユーザー名は`master_admin`固定（`Models/User.cs`の`InitialAdminUsername`定数）。乱数生成はしておらず、チーム全員の環境で同じユーザー名の管理者が必ず存在する。
+- 初期管理者の初期パスワードは`appsettings.json`の`InitialAdmin:Password`で設定する（開発環境のデフォルト値が入っているため、本番運用時は環境ごとに変更すること）。
+- 管理者かどうかの判定は`AdminController`内の`EnsureAdminAsync`で一元化しており、`CurrentUserAccessor`による認証チェックと同じ考え方で実装している。
+- 初期管理者(`master_admin`)は「削除」「降格」のどちらの操作からも保護されている（常に管理者が1人以上存在する状態を保証するため）。それ以外の管理者（昇格で後から追加した分）には同様の保護はない。
 
 ---
 

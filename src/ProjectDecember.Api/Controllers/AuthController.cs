@@ -48,7 +48,7 @@ public class AuthController : ControllerBase
         _db.Users.Add(newUser);
         await _db.SaveChangesAsync();
 
-        return StatusCode(201, new UserResponse { Id = newUser.Id, Username = newUser.Username });
+        return StatusCode(201, new UserResponse { Id = newUser.Id, Username = newUser.Username, Role = newUser.Role });
     }
 
     /// <summary>
@@ -68,7 +68,7 @@ public class AuthController : ControllerBase
         }
 
         _currentUserAccessor.SignIn(user.Id);
-        return Ok(new UserResponse { Id = user.Id, Username = user.Username });
+        return Ok(new UserResponse { Id = user.Id, Username = user.Username, Role = user.Role });
     }
 
     /// <summary>ログアウト処理。セッションからユーザーIDの情報を削除する。</summary>
@@ -89,7 +89,7 @@ public class AuthController : ControllerBase
             return Unauthorized(new { detail = "Not authenticated" });
         }
 
-        return Ok(new UserResponse { Id = user.Id, Username = user.Username });
+        return Ok(new UserResponse { Id = user.Id, Username = user.Username, Role = user.Role });
     }
 
     /// <summary>
@@ -112,6 +112,14 @@ public class AuthController : ControllerBase
             // パスワード不一致。ログイン失敗時と違い、ここでは「ログイン済みの本人かどうか」の
             // 確認なので 403 Forbidden を返す（401は「そもそも誰か分からない」場合に使う）。
             return StatusCode(403, new { detail = "Incorrect password" });
+        }
+
+        // 固定の初期管理者アカウント(master_admin)は、チーム全員の環境に必ず存在することを
+        // 保証するため削除を禁止する（Program.cs起動時シードで復活させる運用にはしていないため、
+        // ここで削除自体を止める必要がある）。
+        if (user.Username == Models.User.InitialAdminUsername)
+        {
+            return StatusCode(403, new { detail = "Initial admin account cannot be deleted" });
         }
 
         _db.Users.Remove(user);
