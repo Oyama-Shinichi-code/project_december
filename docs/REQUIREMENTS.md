@@ -40,15 +40,28 @@
 - タスクの新規作成（タイトル必須、詳細・期限は任意。期限は標準の`<input type="date">`で入力）
 - タスク一覧表示（ログインユーザー自身のタスクのみ表示、期限日の昇順。期限未設定のタスクは常に最後）
 - タスクの完了／未完了の切り替え
-- タスクの編集（タイトル・詳細・期限）
+- タスクの編集（タイトル・詳細・期限・カテゴリー）
 - タスクの削除
+- タスクのカテゴリー分け（4.4参照）。タスク一覧はカテゴリーで絞り込み表示できる。
 
 実装: `src/ProjectDecember.Api/Controllers/TasksController.cs`（エンドポイントは`/api/tasks`配下）。
 
 ### 4.3 データモデル
-- `User`（`src/ProjectDecember.Api/Models/User.cs`）: Id, Username, HashedPassword, CreatedAt, Tasks（ナビゲーションプロパティ）
-- `Task`（`src/ProjectDecember.Api/Models/Task.cs`）: Id, UserId (FK), Title, Description, DueDate, IsDone, CreatedAt, UpdatedAt
-- JSONでのやり取りは`snake_case`（`due_date`, `is_done`等）に統一している（詳細はCLAUDE.md参照）。
+- `User`（`src/ProjectDecember.Api/Models/User.cs`）: Id, Username, HashedPassword, CreatedAt, Tasks（ナビゲーションプロパティ）, Categories（ナビゲーションプロパティ）
+- `Task`（`src/ProjectDecember.Api/Models/Task.cs`）: Id, UserId (FK), Title, Description, DueDate, IsDone, CreatedAt, UpdatedAt, CategoryId (FK, 任意)
+- `Category`（`src/ProjectDecember.Api/Models/Category.cs`）: Id, UserId (FK), Name
+- JSONでのやり取りは`snake_case`（`due_date`, `is_done`, `category_id`等）に統一している（詳細はCLAUDE.md参照）。
+
+### 4.4 カテゴリー機能
+- タスクを分類するカテゴリーを、ユーザーごとに作成・一覧取得・削除できる。
+- タスク作成・編集時に、既存のカテゴリーから選ぶか、新しいカテゴリー名を指定してその場で作成し、紐付けることができる（画面側では新規作成→作成されたIDをタスクに指定、という2段階のAPI呼び出しで実現）。
+- カテゴリーは同一ユーザー内では重複登録できない（ユーザーをまたいだ同名カテゴリーは許可）。
+- カテゴリーを削除しても、紐づいていたタスク自体は削除されず「未分類」に戻る。
+- タスク一覧は `category_id` クエリパラメータでカテゴリー絞り込み表示ができる。
+
+実装: `src/ProjectDecember.Api/Controllers/CategoriesController.cs`（エンドポイントは`/api/categories`配下）、
+`TasksController.cs`のタスク作成・一覧取得・更新処理（カテゴリー紐付け・絞り込み部分）。
+2026-12-16追加（旧6章「将来の拡張候補」に記載していたカテゴリ分け・タグ機能のうち、カテゴリー分けを実装したもの）。
 
 ## 5. 非機能要件
 - ローカル実行のみ。外部ネットワークへの公開は行わない。
@@ -65,7 +78,7 @@
 - データ/ファイル処理ツール機能の追加（CSV集計など）
 - 習慣化トラッカーなど、タスク管理以外の生活管理機能
 - フロントエンドのReact等への移行（画面数が増え、素のHTML/JS管理が煩雑になった場合）
-- タスクのカテゴリ分け・タグ機能
+- タスクのタグ機能（カテゴリー分けは4.4で実装済み。タグは1タスクに複数付けられる分類で、カテゴリーとは別に検討）
 
 ## 7. 未決定事項
 - Gitリモートリポジトリの構成（二人開発に向けて別途決定する）。

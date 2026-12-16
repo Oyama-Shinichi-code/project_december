@@ -15,6 +15,11 @@ public class TaskCreateRequest
     public string? Description { get; set; }
 
     public DateOnly? DueDate { get; set; }
+
+    // 所属させるカテゴリーのID。任意項目（指定しなければ未分類のタスクになる）。
+    // 既存のカテゴリーを選ぶ場合はここにIDを指定する。新規カテゴリーを作りたい場合は
+    // 先に POST /api/categories でカテゴリーを作成し、返ってきたIDをここに指定する。
+    public int? CategoryId { get; set; }
 }
 
 /// <summary>
@@ -39,6 +44,10 @@ public class TaskUpdateRequest
     public DateOnly? DueDate { get; set; }
 
     public bool? IsDone { get; set; }
+
+    // 所属カテゴリーの変更先ID。nullを明示的に送ると「未分類に戻す」という意味になる
+    // （フィールド自体が送られてこなかった場合は変更しない。TasksController参照）。
+    public int? CategoryId { get; set; }
 }
 
 /// <summary>タスク情報をレスポンスとして返す際の形。</summary>
@@ -54,4 +63,10 @@ public class TaskResponse
     public bool IsDone { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
+
+    // 所属カテゴリー。未分類の場合はどちらもnullになる。
+    // CategoryNameも一緒に返すことで、フロント側が一覧表示のたびにカテゴリー名を
+    // 別途問い合わせる必要がないようにしている。
+    public int? CategoryId { get; set; }
+    public string? CategoryName { get; set; }
 }

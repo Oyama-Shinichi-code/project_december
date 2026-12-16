@@ -61,14 +61,17 @@ const api = {
     deleteAccount: (password) => apiRequest("/api/auth/me", "DELETE", { password }),
 
     // ログイン中ユーザー自身のタスク一覧を取得する。TasksController.ListTasks に対応。
-    listTasks: () => apiRequest("/api/tasks", "GET"),
+    // categoryId を指定すると、そのカテゴリーのタスクだけに絞り込める（未指定なら全件）。
+    listTasks: (categoryId) =>
+        apiRequest(categoryId ? `/api/tasks?category_id=${categoryId}` : "/api/tasks", "GET"),
 
     // タスクを新規作成する。TasksController.CreateTask に対応。
-    createTask: (title, description, dueDate) =>
+    createTask: (title, description, dueDate, categoryId) =>
         apiRequest("/api/tasks", "POST", {
             title: title,
             description: description || null,
             due_date: dueDate || null,
+            category_id: categoryId || null,
         }),
 
     // タスクを部分更新する（fieldsに渡したキーだけが更新される）。TasksController.UpdateTask に対応。
@@ -85,4 +88,10 @@ const api = {
 
     // 指定ユーザーを一般メンバーに降格させる（管理者専用）。AdminController.DemoteToMember に対応。
     demoteUser: (userId) => apiRequest(`/api/admin/users/${userId}/demote`, "POST"),
+
+    // ログイン中ユーザー自身のカテゴリー一覧を取得する。CategoriesController.ListCategories に対応。
+    listCategories: () => apiRequest("/api/categories", "GET"),
+
+    // 新しいカテゴリーを作成する。CategoriesController.CreateCategory に対応。
+    createCategory: (name) => apiRequest("/api/categories", "POST", { name }),
 };

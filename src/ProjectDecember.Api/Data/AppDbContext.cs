@@ -28,6 +28,9 @@ public class AppDbContext : DbContext
     // （詳細はModels/Task.csのコメント参照）。
     public DbSet<Models.Task> Tasks => Set<Models.Task>();
 
+    // Categoriesテーブルへのアクセス窓口。
+    public DbSet<Category> Categories => Set<Category>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // ユーザー名は重複登録を防ぐため一意制約を付ける（検索も多いため自動的にインデックスも張られる）。
@@ -46,5 +49,29 @@ public class AppDbContext : DbContext
         // UserIdでの絞り込み検索（自分のタスク一覧取得）が頻繁に発生するためインデックスを張る。
         modelBuilder.Entity<Models.Task>()
             .HasIndex(t => t.UserId);
+
+        // User:Category = 1:多 の関係。ユーザーを削除すると紐づくカテゴリーも自動的にカスケード削除される。
+        modelBuilder.Entity<Category>()
+            .HasOne(c => c.Owner)
+            .WithMany(u => u.Categories)
+            .HasForeignKey(c => c.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // 同じユーザー内では同名のカテゴリーを重複登録できないようにする（ユーザーをまたいだ重複は許可）。
+        modelBuilder.Entity<Category>()
+            .HasIndex(c => new { c.UserId, c.Name })
+            .IsUnique();
+
+        // Category:Task = 1:多 の関係。カテゴリーを削除してもタスク自体は消さず、
+        // 「未分類」（CategoryId = null）に戻すだけにする。
+        modelBuilder.Entity<Models.Task>()
+            .HasOne(t => t.Category)
+            .WithMany(c => c.Tasks)
+            .HasForeignKey(t => t.CategoryId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // カテゴリーによる絞り込み検索が頻繁に発生するためインデックスを張る。
+        modelBuilder.Entity<Models.Task>()
+            .HasIndex(t => t.CategoryId);
     }
 }

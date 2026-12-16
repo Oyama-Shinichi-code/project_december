@@ -99,6 +99,33 @@ dotnet test ProjectDecember.sln
 
 ---
 
+## カテゴリー機能（`tests_dotnet/ProjectDecember.Api.Tests/CategoryTests.cs`）
+
+ベースURL: `/api/categories`（カテゴリー自体のCRUD）、`/api/tasks`（タスクへの紐付け・絞り込み）
+
+2026-12-16、タスクをカテゴリーで分類できるようにする機能を追加した。タスク作成時に既存カテゴリーを選ぶか、
+新規カテゴリーを作成してから紐付けることができ、タスク一覧はカテゴリーで絞り込み表示できる。
+
+| テスト名 | 確認している仕様 |
+|---|---|
+| `CreateCategory_RequiresLogin` | 未ログイン状態でカテゴリーを作成（`POST /api/categories`）しようとすると401エラーになる。 |
+| `CreateAndListCategory` | カテゴリーを作成すると、名前が保存され、一覧取得（`GET /api/categories`）に反映される。 |
+| `CreateCategory_DuplicateNameForSameUser_Fails` | 同じユーザー内で同名のカテゴリーを重複登録しようとすると400エラーになる。 |
+| `CreateTask_WithCategoryId_AttachesCategory` | タスク作成時に既存のカテゴリーID（`category_id`）を指定すると、そのカテゴリーに紐づき、レスポンスに`category_id`・`category_name`が含まれる。 |
+| `CreateTask_WithOtherUsersCategoryId_Fails` | 他ユーザーが作成したカテゴリーIDを指定してタスクを作ろうとすると422エラーになる（他人のカテゴリーに勝手に紐付けられないようにする保護）。 |
+| `ListTasks_FilteredByCategoryId_ReturnsOnlyMatchingTasks` | タスク一覧取得時に `?category_id=...` を指定すると、そのカテゴリーのタスクだけに絞り込まれる。指定しない場合は全件返る。 |
+| `UpdateTask_CategoryIdNull_UnsetsCategory` | タスク更新（`PATCH /api/tasks/{id}`）で `category_id` に明示的に `null` を送ると、タスクが未分類に戻る。 |
+| `DeleteCategory_UnsetsCategoryOnTasksInsteadOfDeletingThem` | カテゴリーを削除（`DELETE /api/categories/{id}`）しても、そのカテゴリーに属していたタスク自体は消えず「未分類」（`category_id = null`）に戻る。 |
+
+### このコードから分かる仕様（補足）
+- カテゴリーはユーザーごとに独立して管理される（ユーザーをまたいだ同名カテゴリーは許可するが、同一ユーザー内での重複は不可）。
+- タスクとカテゴリーの紐付けは任意（`category_id`を指定しなければ「未分類」のタスクになる）。
+- カテゴリー削除時、EF CoreのSQLite上では`ON DELETE SET NULL`の外部キー制約で未分類に戻るが、
+  テストで使うInMemoryプロバイダーはこの挙動を保証しないため、`CategoriesController.DeleteCategory`側で
+  明示的に該当タスクの`category_id`をnullにしてから削除している（プロバイダーに依存せず動作を保証するため）。
+
+---
+
 ## 未カバーの観点（今後追加検討）
 - タスクのタイトルが空文字・201文字以上の場合の挙動（バリデーションエラーになるはずだが、現時点でテスト未作成）。
 - パスワードが8文字未満での新規登録時の挙動確認。

@@ -120,6 +120,26 @@ form button:hover {
     color: #c0392b !important;
 }
 
+/*
+ アカウント削除ボタンを置くエリア。普段の操作（ログアウト等）と誤って混同・誤操作
+ しないよう、他の操作から離して画面の最下部に独立させ、中央寄せで目立たせすぎない
+ 控えめな見た目にする（2026-12-16、ユーザー指示により配置変更）。
+*/
+.danger-zone {
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: 1px solid #eee;
+    text-align: center;
+}
+
+.danger-zone .danger-button {
+    padding: 8px 20px;
+    border: 1px solid #c0392b;
+    border-radius: 4px;
+    background: white;
+    cursor: pointer;
+}
+
 /* 画面全体を覆って背面を操作できなくする半透明オーバーレイ（モーダルの背景） */
 .modal-overlay {
     position: fixed;
@@ -168,29 +188,105 @@ form button:hover {
     margin-bottom: 16px;
 }
 
-/* タスク新規作成フォームは横並びにする */
+/* タスク新規作成フォーム全体は縦に並べる（1行目: タイトル・詳細、2行目: 期限・カテゴリー、3行目: 追加ボタン） */
 .task-create-form {
     display: flex;
-    gap: 8px;
+    flex-direction: column;
+    gap: 10px;
     margin-bottom: 16px;
+}
+
+/* 各行（task-create-row-main, task-create-row-meta）は横並び。
+   狭い画面では折り返す（flex-wrap）ことで入力欄が潰れないようにする。 */
+.task-create-row {
+    display: flex;
+    gap: 10px;
     flex-wrap: wrap;
 }
 
-.task-create-form input[type="text"],
-.task-create-form input[type="date"] {
-    flex: 1;
+/* タイトル・詳細は読みやすさを優先し、文字サイズ・余白を大きめにする
+   （記入欄が小さく読みづらいという指摘への対応、2026-12-16）。 */
+.task-create-row-main input[type="text"] {
+    min-width: 160px;
+    padding: 12px 14px;
+    font-size: 16px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+/* タイトル:詳細 の入力欄の横幅を4:6の比率にする（以前は1:1だったが、詳細の方を
+   広く使いたいという指摘への対応、2026-12-16）。 */
+#task-title {
+    flex: 4;
+}
+
+#task-description {
+    flex: 6;
+}
+
+/* 期限・カテゴリーはタイトル・詳細より優先度の低い付加情報のため、通常サイズのままにする。 */
+.task-create-row-meta input[type="date"],
+.task-create-row-meta select,
+.task-create-row-meta input#task-new-category-name {
     padding: 8px;
     border: 1px solid #ccc;
     border-radius: 4px;
 }
 
 .task-create-form button {
+    align-self: flex-start;
     padding: 8px 16px;
     border: none;
     border-radius: 4px;
     background-color: #2d6a4f;
     color: white;
     cursor: pointer;
+}
+
+/* カテゴリーによる絞り込みドロップダウン */
+.task-filter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    font-size: 14px;
+    color: #555;
+}
+
+.task-filter select {
+    padding: 6px 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+/* 期限とカテゴリーを同じ行に並べるための行（表示モード・編集モード共通の考え方）。
+   2026-12-16、ユーザー指示により別々の行だったものを同じ行にまとめた。 */
+.task-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+}
+
+.task-edit-meta-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* タスク一覧の各行に表示するカテゴリーのバッジ */
+.task-category-badge {
+    display: inline-block;
+    font-size: 11px;
+    color: #2d6a4f;
+    background-color: #e3f1ea;
+    border-radius: 10px;
+    padding: 2px 8px;
+    width: fit-content;
+}
+
+.task-category-badge:empty {
+    display: none;
 }
 
 .task-list {
@@ -205,6 +301,24 @@ form button:hover {
     gap: 12px;
     padding: 10px 0;
     border-bottom: 1px solid #eee;
+}
+
+/* 完了/未完了を切り替える「完了」ボタン。
+   未完了時は控えめな見た目、完了済み（is-active）のときは緑色で塗りつぶして一目で分かるようにする。 */
+.task-done-button {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    border: 1px solid #2d6a4f;
+    border-radius: 4px;
+    background: white;
+    color: #2d6a4f;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.task-done-button.is-active {
+    background-color: #2d6a4f;
+    color: white;
 }
 
 .task-body {

@@ -8,6 +8,15 @@ const taskCreateForm = document.getElementById("task-create-form");
 const taskListEl = document.getElementById("task-list");
 const taskItemTemplate = document.getElementById("task-item-template");
 
+// カテゴリーまわりの要素。
+const taskCategorySelect = document.getElementById("task-category-select");
+const taskNewCategoryNameInput = document.getElementById("task-new-category-name");
+const categoryFilterSelect = document.getElementById("category-filter-select");
+
+// サーバーから取得したカテゴリー一覧（id, name）をキャッシュしておき、
+// タスク一覧の再描画のたびに毎回問い合わせなくて済むようにする。
+let categoriesCache = [];
+
 // アカウント削除まわりの要素。
 const deleteAccountButton = document.getElementById("delete-account-button");
 const deleteAccountModal = document.getElementById("delete-account-modal");
@@ -21,6 +30,66 @@ function showError(message) {
     errorMessageEl.textContent = message;
     errorMessageEl.hidden = false;
 }
+
+/**
+ * <select> 要素に、カテゴリー一覧をoptionとして追加する。
+ * 固定の選択肢（「カテゴリーなし」「すべて」「新しいカテゴリーを作成」等）は
+ * HTML側に既に書かれているので、それより後ろに既存カテゴリーのoptionだけを追加する。
+ * 呼び出すたびに以前追加したoption（data-category-option属性付き）だけを削除してから作り直す。
+ */
+function populateCategoryOptions(selectEl, categories) {
+    selectEl.querySelectorAll("option[data-category-option]").forEach((option) => option.remove());
+
+    for (const category of categories) {
+        const option = document.createElement("option");
+        option.value = String(category.id);
+        option.textContent = category.name;
+        option.dataset.categoryOption = "true";
+        selectEl.appendChild(option);
+    }
+}
+
+/**
+ * サーバーからカテゴリー一覧を取得し、キャッシュと各種<select>の選択肢を更新する。
+ * タスク新規作成フォームの選択肢と、カテゴリー絞り込みドロップダウンの両方を更新する
+ * （タスクごとの編集フォームの選択肢は、タスク一覧を描画するたびに個別に設定する）。
+ */
+async function loadCategories() {
+    const result = await api.listCategories();
+    if (!result.ok) {
+        showError("カテゴリー一覧の取得に失敗しました");
+        return;
+    }
+
+    categoriesCache = result.data;
+
+    // task-category-select は「カテゴリーなし」「新しいカテゴリーを作成...」の間に既存カテゴリーを挟みたいので、
+    // 「新しいカテゴリーを作成...」optionの直前に挿入する。
+    const newCategoryOption = taskCategorySelect.querySelector('option[value="__new__"]');
+    taskCategorySelect.querySelectorAll("option[data-category-option]").forEach((option) => option.remove());
+    for (const category of categoriesCache) {
+        const option = document.createElement("option");
+        option.value = String(category.id);
+        option.textContent = category.name;
+        option.dataset.categoryOption = "true";
+        taskCategorySelect.insertBefore(option, newCategoryOption);
+    }
+
+    populateCategoryOptions(categoryFilterSelect, categoriesCache);
+}
+
+// 「新しいカテゴリーを作成...」を選んだときだけ、カテゴリー名の入力欄を表示する。
+taskCategorySelect.addEventListener("change", () => {
+    taskNewCategoryNameInput.hidden = taskCategorySelect.value !== "__new__";
+    if (taskCategorySelect.value !== "__new__") {
+        taskNewCategoryNameInput.value = "";
+    }
+});
+
+// カテゴリーで絞り込みが変更されたら、一覧を再取得する。
+categoryFilterSelect.addEventListener("change", () => {
+    loadTasks();
+});
 
 /**
  * タスク1件分のデータから、画面に表示するli要素を組み立てる。
@@ -37,20 +106,23 @@ function buildTaskElement(task) {
         li.classList.add("is-done");
     }
 
-    const checkbox = li.querySelector(".task-done-checkbox");
-    checkbox.checked = task.is_done;
+    // 完了/未完了を切り替える「完了」ボタン。チェックボックスではなくボタンの見た目（is-active）で状態を表す。
+    const doneButton = li.querySelector(".task-done-button");
+    doneButton.classList.toggle("is-active", task.is_done);
 
     // 表示モード側の要素（通常時に見えている部分）。
     const viewEl = li.querySelector(".task-view");
     const titleEl = li.querySelector(".task-title");
     const descriptionEl = li.querySelector(".task-description");
     const dueDateEl = li.querySelector(".task-due-date");
+    const categoryBadgeEl = li.querySelector(".task-category-badge");
 
     // 編集モード側の要素（編集ボタンを押したときだけ見える部分）。
     const editForm = li.querySelector(".task-edit-form");
     const editTitleInput = li.querySelector(".task-edit-title");
     const editDescriptionInput = li.querySelector(".task-edit-description");
     const editDueDateInput = li.querySelector(".task-edit-due-date");
+    const editCategorySelect = li.querySelector(".task-edit-category-select");
     const editButton = li.querySelector(".task-edit-button");
     const cancelButton = li.querySelector(".task-edit-cancel-button");
 
@@ -62,18 +134,21 @@ function buildTaskElement(task) {
         titleEl.textContent = currentTask.title;
         descriptionEl.textContent = currentTask.description || "";
         dueDateEl.textContent = currentTask.due_date ? `期限: ${currentTask.due_date}` : "";
+        categoryBadgeEl.textContent = currentTask.category_name || "";
     }
 
     renderView(task);
 
-    // 完了/未完了チェックボックスが変更されたら、APIに更新を送る。
-    checkbox.addEventListener("change", async () => {
-        const result = await api.updateTask(task.id, { is_done: checkbox.checked });
+    // 「完了」ボタンが押されたら、現在と逆の完了状態をAPIに送る。
+    doneButton.addEventListener("click", async () => {
+        const newIsDone = !task.is_done;
+        const result = await api.updateTask(task.id, { is_done: newIsDone });
         if (result.ok) {
-            li.classList.toggle("is-done", checkbox.checked);
+            task.is_done = newIsDone;
+            doneButton.classList.toggle("is-active", newIsDone);
+            li.classList.toggle("is-done", newIsDone);
         } else {
-            // 失敗した場合はチェック状態を元に戻し、ユーザーに分かるようにする。
-            checkbox.checked = !checkbox.checked;
+            // 失敗した場合は何も変えず、ユーザーに分かるようにする。
             showError("タスクの更新に失敗しました");
         }
     });
@@ -96,6 +171,11 @@ function buildTaskElement(task) {
         editDescriptionInput.value = task.description || "";
         editDueDateInput.value = task.due_date || "";
 
+        // 編集フォームのカテゴリー選択肢を、現在のカテゴリー一覧で作り直してから、
+        // このタスクの現在のカテゴリーを選択済みにする。
+        populateCategoryOptions(editCategorySelect, categoriesCache);
+        editCategorySelect.value = task.category_id ? String(task.category_id) : "";
+
         viewEl.hidden = true;
         editForm.hidden = false;
     });
@@ -114,6 +194,8 @@ function buildTaskElement(task) {
             title: editTitleInput.value,
             description: editDescriptionInput.value || null,
             due_date: editDueDateInput.value || null,
+            // 選択肢が空（「カテゴリーなし」）ならnullを送って未分類に戻す。
+            category_id: editCategorySelect.value ? Number(editCategorySelect.value) : null,
         });
 
         if (result.ok) {
@@ -122,6 +204,8 @@ function buildTaskElement(task) {
             task.title = result.data.title;
             task.description = result.data.description;
             task.due_date = result.data.due_date;
+            task.category_id = result.data.category_id;
+            task.category_name = result.data.category_name;
 
             renderView(task);
             editForm.hidden = true;
@@ -136,9 +220,11 @@ function buildTaskElement(task) {
 
 /**
  * サーバーから最新のタスク一覧を取得し、画面に描画し直す。
+ * カテゴリー絞り込みドロップダウンで選択中の値があれば、そのカテゴリーだけに絞り込む。
  */
 async function loadTasks() {
-    const result = await api.listTasks();
+    const selectedCategoryId = categoryFilterSelect.value || null;
+    const result = await api.listTasks(selectedCategoryId);
 
     if (!result.ok) {
         showError("タスク一覧の取得に失敗しました");
@@ -175,15 +261,41 @@ taskCreateForm.addEventListener("submit", async (event) => {
     const descriptionInput = document.getElementById("task-description");
     const dueDateInput = document.getElementById("task-due-date");
 
+    // カテゴリーの指定方法は3通り: 「カテゴリーなし」(空文字)、既存カテゴリーのID、
+    // 「新しいカテゴリーを作成」(__new__、入力欄に名前を入れてもらう)。
+    let categoryId = null;
+    if (taskCategorySelect.value === "__new__") {
+        const newName = taskNewCategoryNameInput.value.trim();
+        if (!newName) {
+            showError("新しいカテゴリー名を入力してください");
+            return;
+        }
+        const createCategoryResult = await api.createCategory(newName);
+        if (!createCategoryResult.ok) {
+            const detail = createCategoryResult.data && createCategoryResult.data.detail
+                ? createCategoryResult.data.detail
+                : "カテゴリーの作成に失敗しました";
+            showError(detail);
+            return;
+        }
+        categoryId = createCategoryResult.data.id;
+        // 新しく作ったカテゴリーを選択肢（フォーム・絞り込み双方）にも反映しておく。
+        await loadCategories();
+    } else if (taskCategorySelect.value) {
+        categoryId = Number(taskCategorySelect.value);
+    }
+
     const result = await api.createTask(
         titleInput.value,
         descriptionInput.value,
-        dueDateInput.value
+        dueDateInput.value,
+        categoryId
     );
 
     if (result.ok) {
         // 作成に成功したらフォームを空にして、一覧を再読み込みする。
         taskCreateForm.reset();
+        taskNewCategoryNameInput.hidden = true;
         await loadTasks();
     } else {
         showError("タスクの作成に失敗しました");
@@ -226,8 +338,11 @@ deleteAccountForm.addEventListener("submit", async (event) => {
     }
 });
 
-// ページが読み込まれたタイミングで、ユーザー情報とタスク一覧を取得する。
+// ページが読み込まれたタイミングで、ユーザー情報・カテゴリー一覧・タスク一覧を取得する。
+// カテゴリー一覧はタスク一覧の描画（カテゴリーバッジ表示）より先に揃えておく必要があるため、
+// loadTasks() より前に完了させる。
 (async () => {
     await requireLogin();
+    await loadCategories();
     await loadTasks();
 })();

@@ -20,6 +20,10 @@ public class Task
     public int UserId { get; set; }
     public User? Owner { get; set; }
 
+    // このタスクが属するカテゴリーのID。任意項目（未分類のタスクも許可するためnull許容）。
+    public int? CategoryId { get; set; }
+    public Category? Category { get; set; }
+
     // タスクのタイトル。要件定義書より必須項目。
     [Required]
     [MaxLength(200)]

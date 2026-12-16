@@ -14,22 +14,49 @@
         <!-- ログイン中ユーザー名・役割はヘッダー（_Layout.cshtml）側に表示を一本化したため、ここでは操作ボタンのみ -->
         <div class="tasks-header-buttons">
             <button id="logout-button" type="button">ログアウト</button>
-            <button id="delete-account-button" type="button" class="danger-button">アカウント削除</button>
         </div>
     </div>
 
     <p id="error-message" class="error-message" hidden></p>
 
-    <!-- タスク新規作成フォーム -->
+    <!-- タスク新規作成フォーム。
+         1行目: タイトル・詳細（よく使う・長い文章を書く欄なので大きめに表示する）
+         2行目: 期限・カテゴリー関連（タイトル・詳細より優先度が低い付加情報のため次の行にまとめる） -->
     <form id="task-create-form" class="task-create-form">
-        <input type="text" id="task-title" name="title" placeholder="タスクのタイトル" required maxlength="200">
-        <input type="text" id="task-description" name="description" placeholder="詳細（任意）">
-        <input type="date" id="task-due-date" name="due_date">
+        <div class="task-create-row task-create-row-main">
+            <input type="text" id="task-title" name="title" placeholder="タスクのタイトル" required maxlength="200">
+            <input type="text" id="task-description" name="description" placeholder="詳細（任意）">
+        </div>
+        <div class="task-create-row task-create-row-meta">
+            <input type="date" id="task-due-date" name="due_date">
+            <!-- カテゴリーは「未分類」「既存のカテゴリーを選ぶ」「新しいカテゴリーを作る」のいずれか。
+                 選択肢の中身（既存カテゴリー一覧）はJS側で /api/categories から取得して動的に追加する。 -->
+            <select id="task-category-select" name="category_select">
+                <option value="">カテゴリーなし</option>
+                <option value="__new__">+ 新しいカテゴリーを作成...</option>
+            </select>
+            <!-- 「新しいカテゴリーを作成」を選んだときだけ表示する、カテゴリー名の入力欄。 -->
+            <input type="text" id="task-new-category-name" placeholder="新しいカテゴリー名" maxlength="50" hidden>
+        </div>
         <button type="submit">追加</button>
     </form>
 
+    <!-- カテゴリーによる絞り込み。選択肢の中身はJS側で /api/categories から取得して動的に追加する。 -->
+    <div class="task-filter">
+        <label for="category-filter-select">カテゴリーで絞り込み:</label>
+        <select id="category-filter-select">
+            <option value="">すべて</option>
+        </select>
+    </div>
+
     <!-- タスク一覧がここにJSで動的に挿入される -->
     <ul id="task-list" class="task-list"></ul>
+
+    <!-- アカウント削除は取り消せない操作であり、普段の操作導線（ログアウト等）と誤って
+         混同されないよう、あえて画面の最下部に中央寄せで独立させて配置する。 -->
+    <div class="danger-zone">
+        <button id="delete-account-button" type="button" class="danger-button">アカウント削除</button>
+    </div>
 </div>
 
 <!--
@@ -57,20 +84,33 @@
 <!-- 通常時は「表示モード」（task-view）を見せ、編集ボタンを押すと「編集モード」（task-edit-form）に切り替える。 -->
 <template id="task-item-template">
     <li class="task-item">
-        <input type="checkbox" class="task-done-checkbox">
+        <!-- 完了/未完了の切り替えは、チェックボックスではなく「完了」ボタンで行う
+             （2026-12-16、ユーザー指示によりチェックボックスから変更）。
+             完了済みのときは is-active クラスで見た目を変える（CSS参照）。 -->
+        <button type="button" class="task-done-button">完了</button>
 
-        <!-- 表示モード: タイトル・詳細・期限をテキストとして見せる -->
+        <!-- 表示モード: タイトル・詳細をテキストとして見せる。期限・カテゴリーは同じ行にまとめる。 -->
         <div class="task-body task-view">
             <span class="task-title"></span>
             <span class="task-description"></span>
-            <span class="task-due-date"></span>
+            <div class="task-meta-row">
+                <span class="task-due-date"></span>
+                <span class="task-category-badge"></span>
+            </div>
         </div>
 
         <!-- 編集モード: 最初は hidden にしておき、編集ボタンを押したときだけ表示する -->
         <form class="task-body task-edit-form" hidden>
             <input type="text" class="task-edit-title" required maxlength="200">
             <input type="text" class="task-edit-description" placeholder="詳細（任意）">
-            <input type="date" class="task-edit-due-date">
+            <!-- 期限とカテゴリーは同じ行に並べる（タスク作成フォームと同じレイアウトに揃える）。 -->
+            <div class="task-edit-meta-row">
+                <input type="date" class="task-edit-due-date">
+                <!-- 既存のカテゴリーから選び直すか、「未分類」に戻せる（選択肢はJS側で動的に追加する）。 -->
+                <select class="task-edit-category-select">
+                    <option value="">カテゴリーなし</option>
+                </select>
+            </div>
             <div class="task-edit-buttons">
                 <button type="submit" class="task-edit-save-button">保存</button>
                 <button type="button" class="task-edit-cancel-button">キャンセル</button>

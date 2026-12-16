@@ -38,4 +38,8 @@ public class User
     // このユーザーが持つタスク一覧（1人のユーザーに対して複数のタスク = 1対多）。
     // DbContext側でカスケード削除を設定しており、ユーザーを削除すると紐づくタスクも自動的に削除される。
     public List<Task> Tasks { get; set; } = new();
+
+    // このユーザーが持つカテゴリー一覧（1人のユーザーに対して複数のカテゴリー = 1対多）。
+    // DbContext側でカスケード削除を設定しており、ユーザーを削除すると紐づくカテゴリーも自動的に削除される。
+    public List<Category> Categories { get; set; } = new();
 }
