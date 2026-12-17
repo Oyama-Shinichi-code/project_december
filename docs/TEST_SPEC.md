@@ -187,9 +187,24 @@ dotnet test ProjectDecember.sln
 | `UpdateProfile_ThenGet_ReturnsSavedValues` | 基本情報・スキル・資格・作業経歴を保存（`PUT /api/profile`）すると、取得結果に反映される。生年月日から年齢が計算されて返る。 |
 | `UpdateProfile_Twice_ReplacesSkillsEntirely` | 2回目の更新では、1回目に登録したスキルが残らず完全に置き換わる（「全件まとめて上書き」方式の検証）。 |
 | `Profile_IsIsolatedPerUser` | 他人が保存したプロフィールの内容が見えない（ユーザーごとに独立している）。 |
+| `UpdateProfile_SelfPrOver1000Chars_Returns400WithFieldName` | 自己PRが上限（1000文字）を超えると400になり、`errors.self_pr`にどの項目が原因か分かるメッセージが入って返る。 |
+| `UpdateProfile_SelfPrExactly1000Chars_Succeeds` | ちょうど1000文字（上限値）は保存できる（境界値）。 |
 
 `UpdateProfile_ThenGet_ReturnsSavedValues`では、学歴（`educations`）・職歴（`employments`）を
 含めて保存すると、学校名・会社名・区分（入学/卒業、入社/退社）が取得結果に反映されることも確認している。
+
+**2026-12-17追加: 自由記述系項目の文字数制限とエラー表示の改善。**
+以前は`ProfileUpdateRequest`（DTO）側に`[MaxLength]`が無く、サーバー側では事実上無制限に長い文字列を
+保存できてしまい、かつ`Models/Profile.cs`側の`[MaxLength]`もSQLiteでは強制されないため、
+「大量に入力しても保存はできるが、表示が横に伸びて見た目が崩れる」状態になっていた
+（長文入力時に稀に保存自体が失敗することもあったが、原因が画面に表示されず分からなかった）。
+対応として、自己PR・趣味特技・本人希望記入欄5項目に`[MaxLength(1000)]`、資格名・学校名・会社名等の
+既存項目にもモデル側と同じ上限をDTO側（`ProfileUpdateRequest`, `ProfileCertificationItem`等）に追加し、
+`[ApiController]`の自動バリデーションで400エラーになった際、画面側（`js/profile.js`）で
+「〇〇は1000文字以内で入力してください」のような具体的なメッセージを表示するようにした。
+あわせて`<textarea>`に`maxlength`属性を追加し、入力時点で上限を超えられないようにした。
+また、長文・改行を含むテキストが横に伸び続けないよう、`profile-field-view`・`profile-list-table`の
+セルに`white-space: pre-wrap`/`overflow-wrap: break-word`等の折り返しスタイルを追加した（`wwwroot/css/style.css`）。
 
 ### このコードから分かる仕様（補足）
 - プロフィールはUserIdを主キーとして共有する1:1の関係（`Profile.UserId`がEF Core上の主キー兼外部キー）。

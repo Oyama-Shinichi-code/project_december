@@ -182,4 +182,55 @@ public class ProfileTests : IClassFixture<CustomWebApplicationFactory>
 
         Assert.Equal(JsonValueKind.Null, body.GetProperty("full_name").ValueKind);
     }
+
+    [Fact]
+    public async System.Threading.Tasks.Task UpdateProfile_SelfPrOver1000Chars_Returns400WithFieldName()
+    {
+        // 自己PR（自由記述欄）が上限の1000文字を超えると400になり、
+        // どの項目が原因か分かるエラーメッセージ（フィールド名付き）が返ることを確認する
+        // （2026-12-17、「大量に入力すると保存に失敗するが原因が分からない」問題への対応として追加）。
+        var client = CreateClientWithCookies();
+        await RegisterAndLoginAsync(client, "profileuser_toolong");
+
+        var response = await client.PutAsJsonAsync("/api/profile", new { self_pr = new string('あ', 1001) });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(body.GetProperty("errors").TryGetProperty("self_pr", out _));
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task UpdateProfile_SelfPrExactly1000Chars_Succeeds()
+    {
+        // ちょうど1000文字（上限値）は保存できることを確認する（境界値テスト）。
+        var client = CreateClientWithCookies();
+        await RegisterAndLoginAsync(client, "profileuser_exactlimit");
+
+        var response = await client.PutAsJsonAsync("/api/profile", new { self_pr = new string('あ', 1000) });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task UpdateProfile_EmptyStringForNumberField_IsTreatedAsNull()
+    {
+        // 数値項目(minutes_from_nearest_station)に空文字列("")が送られても、
+        // 400エラー（JSON value could not be converted to System.Nullable`1[System.Int32]）に
+        // ならずnullとして扱われることを確認する。
+        // 2026-12-17、ユーザー報告で実際にこのエラーが発生し、原因が画面から分からなかったため、
+        // NullableIntLenientConverter（Converters/NullableIntLenientConverter.cs）で対策した。
+        // PutAsJsonAsyncは匿名型のnull/数値しか送れないため、生のJSON文字列で直接リクエストする。
+        var client = CreateClientWithCookies();
+        await RegisterAndLoginAsync(client, "profileuser_emptynum");
+
+        var request = new HttpRequestMessage(HttpMethod.Put, "/api/profile")
+        {
+            Content = new StringContent("{\"minutes_from_nearest_station\": \"\"}", System.Text.Encoding.UTF8, "application/json"),
+        };
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("minutes_from_nearest_station").ValueKind);
+    }
 }

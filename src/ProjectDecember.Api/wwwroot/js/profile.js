@@ -379,7 +379,11 @@ function collectProfileFromForm() {
         } else if (value === "") {
             value = null;
         } else if (input.type === "number") {
-            value = Number(value);
+            // Number(value)が数値にならない場合（空白のみ・不正な入力途中の状態など）も
+            // nullにする。NaNのままだとJSON.stringify上はnullになるとはいえ、意図を明示するため
+            // ここで変換しておく（2026-12-17、数値欄が原因で保存に失敗する不具合の対策の一部）。
+            const parsed = Number(value);
+            value = Number.isNaN(parsed) ? null : parsed;
         }
         result[key] = value;
     });
@@ -506,8 +510,21 @@ profileSaveButton.addEventListener("click", async () => {
     const result = await api.updateProfile(payload);
 
     if (!result.ok) {
-        const detail = result.data && result.data.detail ? result.data.detail : "保存に失敗しました";
-        profileErrorMessageEl.textContent = detail;
+        // [MaxLength]等のバリデーションエラー時、ASP.NET Core([ApiController])は
+        // { errors: { "self_pr": ["自己PRは1000文字以内で入力してください"], ... } } という形
+        // （ValidationProblemDetails）でエラー詳細を返す。これを拾わずdetailだけ見ると
+        // 「保存に失敗しました」としか出ず、どの項目が原因か画面上で分からなくなってしまうため、
+        // ここでerrorsの中身を具体的なメッセージとしてまとめて表示する（2026-12-17追加）。
+        let message = "保存に失敗しました";
+        if (result.data && result.data.errors) {
+            const allMessages = Object.values(result.data.errors).flat();
+            if (allMessages.length > 0) {
+                message = allMessages.join(" / ");
+            }
+        } else if (result.data && result.data.detail) {
+            message = result.data.detail;
+        }
+        profileErrorMessageEl.textContent = message;
         profileErrorMessageEl.hidden = false;
         return;
     }

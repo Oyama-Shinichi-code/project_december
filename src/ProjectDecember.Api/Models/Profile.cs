@@ -67,15 +67,32 @@ public class Profile
     public int? DependentsCount { get; set; }
 
     // ---- 自己PR・希望 ----
+    // 2026-12-17、自由記述系の項目すべてに[MaxLength(1000)]を追加した（ユーザー指示）。
+    // これが無いと「大量に文字を入力すると保存に失敗するが、どの項目が原因か画面上で分からない」
+    // 問題が起きる（[ApiController]の自動バリデーションがHTTP 400を返すだけで、原因項目が
+    // 画面に表示されていなかったため）。合わせてcshtml側の<textarea>にも同じ上限をmaxlength属性で
+    // 設定し、サーバーに送る前にブラウザ側で入力を止められるようにしている（ProfileController参照）。
+    [MaxLength(1000)]
     public string? SelfPr { get; set; } // 自己PR
+
+    [MaxLength(1000)]
     public string? HobbiesAndSkills { get; set; } // 趣味・特技など
 
     // 本人希望記入欄。2026-12-17に単一の自由記述欄から5項目へ分割した
     // （ユーザー指示により、希望内容を項目ごとに整理して書けるようにするため）。
+    [MaxLength(1000)]
     public string? DesiredWorkStyle { get; set; } // 勤務形態（例: 常駐/リモート可否など）の希望
+
+    [MaxLength(1000)]
     public string? DesiredCommuteTime { get; set; } // 通勤時間の希望
+
+    [MaxLength(1000)]
     public string? DesiredWorkContent { get; set; } // 業務内容の希望
+
+    [MaxLength(1000)]
     public string? DesiredEnvironment { get; set; } // 使用環境（言語・OS等）の希望
+
+    [MaxLength(1000)]
     public string? RequestFreeText { get; set; } // 上記に当てはまらない自由記述
 
     // 最終更新日時。編集のたびに更新する（UTC統一）。
