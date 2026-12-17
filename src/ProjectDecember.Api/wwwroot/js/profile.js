@@ -84,6 +84,13 @@ function renderSimpleFields(profile) {
             return;
         }
 
+        if (key === "minutes_from_nearest_station") {
+            // 最寄駅までの所要時間は「〇分」と単位を付けて表示する。
+            viewEl.textContent = profile[key] === null || profile[key] === undefined ? "未登録" : `${profile[key]}分`;
+            editInput.value = profile[key] ?? "";
+            return;
+        }
+
         viewEl.textContent = formatViewValue(profile[key]);
         editInput.value = profile[key] ?? "";
     });

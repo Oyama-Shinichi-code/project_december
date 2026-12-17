@@ -41,6 +41,7 @@ public class ProfileController : ControllerBase
             Age = CalculateAge(profile.BirthDate),
             Address = profile.Address,
             NearestStation = profile.NearestStation,
+            MinutesFromNearestStation = profile.MinutesFromNearestStation,
             Hometown = profile.Hometown,
             Education = profile.Education,
             MaritalStatus = profile.MaritalStatus,
@@ -159,6 +160,7 @@ public class ProfileController : ControllerBase
         profile.BirthDate = body.BirthDate;
         profile.Address = body.Address;
         profile.NearestStation = body.NearestStation;
+        profile.MinutesFromNearestStation = body.MinutesFromNearestStation;
         profile.Hometown = body.Hometown;
         profile.Education = body.Education;
         profile.MaritalStatus = body.MaritalStatus;

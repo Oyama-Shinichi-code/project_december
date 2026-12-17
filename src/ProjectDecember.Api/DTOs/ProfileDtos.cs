@@ -63,6 +63,7 @@ public class ProfileResponse
 
     public string? Address { get; set; }
     public string? NearestStation { get; set; }
+    public int? MinutesFromNearestStation { get; set; }
     public string? Hometown { get; set; }
     public string? Education { get; set; }
     public string? MaritalStatus { get; set; }
@@ -90,6 +91,7 @@ public class ProfileUpdateRequest
     public DateOnly? BirthDate { get; set; }
     public string? Address { get; set; }
     public string? NearestStation { get; set; }
+    public int? MinutesFromNearestStation { get; set; }
     public string? Hometown { get; set; }
     public string? Education { get; set; }
     public string? MaritalStatus { get; set; }

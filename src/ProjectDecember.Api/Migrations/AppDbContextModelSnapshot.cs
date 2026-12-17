@@ -81,6 +81,9 @@ namespace ProjectDecember.Api.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("MinutesFromNearestStation")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("NearestStation")
                         .HasMaxLength(50)
                         .HasColumnType("TEXT");

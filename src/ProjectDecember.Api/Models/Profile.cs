@@ -40,6 +40,9 @@ public class Profile
     [MaxLength(50)]
     public string? NearestStation { get; set; } // 最寄駅
 
+    // 最寄駅からの所要時間（分）。徒歩・バス等の内訳までは持たず、分数のみのシンプルな項目とする。
+    public int? MinutesFromNearestStation { get; set; }
+
     [MaxLength(200)]
     public string? Hometown { get; set; } // 帰省先
 

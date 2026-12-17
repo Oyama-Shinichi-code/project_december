@@ -73,6 +73,8 @@ public class ProfileTests : IClassFixture<CustomWebApplicationFactory>
             furigana_name = "ヤマダタロウ",
             birth_date = "1990-05-10",
             address = "東京都",
+            nearest_station = "新宿駅",
+            minutes_from_nearest_station = 10,
             skills = new[]
             {
                 new { category = "開発言語", name = "C#", level = "B" },
@@ -112,6 +114,7 @@ public class ProfileTests : IClassFixture<CustomWebApplicationFactory>
 
         Assert.Equal("山田太郎", body.GetProperty("full_name").GetString());
         Assert.Equal("ヤマダタロウ", body.GetProperty("furigana_name").GetString());
+        Assert.Equal(10, body.GetProperty("minutes_from_nearest_station").GetInt32());
         // 年齢はDBに保存せず生年月日から計算して返す。
         Assert.True(body.GetProperty("age").GetInt32() > 0);
 
