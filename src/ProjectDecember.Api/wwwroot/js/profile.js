@@ -254,7 +254,10 @@ function addEducationRow(edu) {
     row.children[2].textContent = (edu && edu.school_name) || "未登録";
     row.querySelector(".profile-edu-school-name").value = (edu && edu.school_name) || "";
 
-    row.children[4].textContent = (edu && edu.event_type) || "";
+    row.children[4].textContent = (edu && edu.department) || "";
+    row.querySelector(".profile-edu-department").value = (edu && edu.department) || "";
+
+    row.children[6].textContent = (edu && edu.event_type) || "";
     row.querySelector(".profile-edu-event-type").value = (edu && edu.event_type) || "入学";
 
     row.querySelector(".profile-remove-row-button").addEventListener("click", () => row.remove());
@@ -409,6 +412,7 @@ function collectProfileFromForm() {
                 // 合わせて1日を補う（年月の粒度で十分なため日付部分は固定値でよい）。
                 occurred_on: monthInputToDateOnly(row.querySelector(".profile-edu-occurred-on").value),
                 school_name: schoolName,
+                department: row.querySelector(".profile-edu-department").value.trim() || null,
                 event_type: row.querySelector(".profile-edu-event-type").value,
             });
         }

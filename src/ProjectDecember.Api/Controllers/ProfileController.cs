@@ -67,7 +67,7 @@ public class ProfileController : ControllerBase
                 })
                 .ToList(),
             Educations = profile.Educations
-                .Select(e => new ProfileEducationItem { OccurredOn = e.OccurredOn, SchoolName = e.SchoolName, EventType = e.EventType })
+                .Select(e => new ProfileEducationItem { OccurredOn = e.OccurredOn, SchoolName = e.SchoolName, Department = e.Department, EventType = e.EventType })
                 .ToList(),
             Employments = profile.Employments
                 .Select(e => new ProfileEmploymentItem { OccurredOn = e.OccurredOn, CompanyName = e.CompanyName, EventType = e.EventType })
@@ -200,7 +200,7 @@ public class ProfileController : ControllerBase
         profile.Educations.Clear();
         foreach (var item in body.Educations)
         {
-            profile.Educations.Add(new ProfileEducation { OccurredOn = item.OccurredOn, SchoolName = item.SchoolName, EventType = item.EventType });
+            profile.Educations.Add(new ProfileEducation { OccurredOn = item.OccurredOn, SchoolName = item.SchoolName, Department = item.Department, EventType = item.EventType });
         }
 
         profile.Employments.Clear();

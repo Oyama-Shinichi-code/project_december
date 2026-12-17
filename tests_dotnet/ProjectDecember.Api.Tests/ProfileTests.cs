@@ -95,7 +95,8 @@ public class ProfileTests : IClassFixture<CustomWebApplicationFactory>
             },
             educations = new[]
             {
-                new { occurred_on = "2010-04-01", school_name = "XX高等学校", event_type = "入学" },
+                new { occurred_on = "2010-04-01", school_name = "XX高等学校", department = (string?)null, event_type = "入学" },
+                new { occurred_on = "2013-04-01", school_name = "XX大学", department = (string?)"情報工学部 情報工学科", event_type = "入学" },
             },
             employments = new[]
             {
@@ -123,9 +124,10 @@ public class ProfileTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(1, body.GetProperty("work_histories").GetArrayLength());
         Assert.Equal("PL", body.GetProperty("work_histories")[0].GetProperty("role").GetString());
 
-        Assert.Equal(1, body.GetProperty("educations").GetArrayLength());
+        Assert.Equal(2, body.GetProperty("educations").GetArrayLength());
         Assert.Equal("XX高等学校", body.GetProperty("educations")[0].GetProperty("school_name").GetString());
         Assert.Equal("入学", body.GetProperty("educations")[0].GetProperty("event_type").GetString());
+        Assert.Equal("情報工学部 情報工学科", body.GetProperty("educations")[1].GetProperty("department").GetString());
 
         Assert.Equal(1, body.GetProperty("employments").GetArrayLength());
         Assert.Equal("XX株式会社", body.GetProperty("employments")[0].GetProperty("company_name").GetString());

@@ -139,6 +139,7 @@ dotnet test ProjectDecember.sln
 2026-12-17、学歴（入学・卒業等の年月＋学校名＋区分）・職歴（会社単位の入退社履歴）を
 複数件登録できる「学歴・職歴」タブを追加した（`ProfileEducation`, `ProfileEmployment`）。
 いずれも案件単位の実績を記録する既存の「作業経歴」（`ProfileWorkHistory`）とは別管理。
+同日、学歴に「学部・学科」（`ProfileEducation.Department`、任意項目）を追加した。
 
 | テスト名 | 確認している仕様 |
 |---|---|

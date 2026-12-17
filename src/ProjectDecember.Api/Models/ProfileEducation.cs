@@ -25,6 +25,10 @@ public class ProfileEducation
     [MaxLength(100)]
     public string SchoolName { get; set; } = string.Empty;
 
+    // 学部・学科（例: "情報工学部 情報工学科"）。高校以下では空欄のままでよいため任意項目にしている。
+    [MaxLength(100)]
+    public string? Department { get; set; }
+
     // 区分（"入学", "卒業", "中退" のいずれか。フロントエンド側で固定の選択肢として入力させる）。
     [Required]
     [MaxLength(20)]

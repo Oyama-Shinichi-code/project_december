@@ -38,6 +38,7 @@ public class ProfileEducationItem
 {
     public DateOnly? OccurredOn { get; set; }
     public string SchoolName { get; set; } = string.Empty;
+    public string? Department { get; set; }
     public string EventType { get; set; } = string.Empty;
 }
 
