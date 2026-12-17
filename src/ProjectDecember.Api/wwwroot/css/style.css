@@ -996,6 +996,14 @@ form button:hover {
 
 .profile-field-view {
     align-self: center;
+    /* 長文・改行を含むテキスト（自己PR等の自由記述）がはみ出して横に伸び続けないようにする。
+       white-space: pre-wrapで入力時の改行を保持しつつ折り返し、overflow-wrapで単語の途中でも
+       折り返せるようにする（日本語の連続文字列はoverflow-wrapだけでは折り返されないため、
+       word-breakも併用する。2026-12-17、長文入力時に見た目が崩れる不具合を修正）。 */
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    word-break: break-word;
 }
 
 .profile-field-wide dt {
@@ -1053,6 +1061,13 @@ form button:hover {
     padding: 4px 10px;
 }
 
+/* 「言語」カテゴリの日本語/英語の間で強制改行するための要素（profile.jsが挿入する）。
+   flex-basis: 100%の空要素をflexコンテナに挟むと、その後ろの項目は次の行に送られる。 */
+.profile-skill-options-break {
+    flex-basis: 100%;
+    height: 0;
+}
+
 .profile-skill-custom-list {
     margin-top: 8px;
     display: flex;
@@ -1101,6 +1116,12 @@ form button:hover {
     border-bottom: 1px solid #e5e5e5;
     font-size: 13px;
     vertical-align: top;
+    /* 資格名・工程・使用言語等が長い場合にセル内で折り返す。auto layoutのテーブルでは
+       max-widthを指定しないとoverflow-wrapだけでは列幅が内容に合わせて広がり続けてしまうため、
+       1列あたりの上限幅も併せて指定している（2026-12-17対応）。 */
+    overflow-wrap: break-word;
+    word-break: break-word;
+    max-width: 240px;
 }
 
 .profile-list-table input {

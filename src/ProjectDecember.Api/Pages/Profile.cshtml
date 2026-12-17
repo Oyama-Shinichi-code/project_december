@@ -31,7 +31,7 @@
         <button type="button" class="profile-tab-button" data-tab="skills">スキル</button>
         <button type="button" class="profile-tab-button" data-tab="certifications">資格</button>
         <button type="button" class="profile-tab-button" data-tab="education">学歴・職歴</button>
-        <button type="button" class="profile-tab-button" data-tab="work-histories">作業経歴</button>
+        <button type="button" class="profile-tab-button" data-tab="work-histories">経験</button>
     </div>
 
     <!-- ==== 基本情報タブ ==== -->
@@ -46,6 +46,11 @@
                 <dt>氏名</dt>
                 <dd class="profile-field-view"></dd>
                 <dd class="profile-field-edit" hidden><input type="text" maxlength="50"></dd>
+            </div>
+            <div class="profile-field" data-field="email">
+                <dt>メールアドレス</dt>
+                <dd class="profile-field-view"></dd>
+                <dd class="profile-field-edit" hidden><input type="email" maxlength="200"></dd>
             </div>
             <div class="profile-field" data-field="gender">
                 <dt>性別</dt>
@@ -121,20 +126,44 @@
     <!-- ==== 自己PR・希望タブ ==== -->
     <section class="profile-tab-panel" data-tab-panel="pr">
         <dl class="profile-field-list">
+            <!-- 自由記述系のtextareaには、サーバー側([MaxLength(1000)]、DTOs/ProfileDtos.cs)と
+                 同じ上限をmaxlength属性で設定している。ブラウザ側で先に入力を止めることで、
+                 「大量に入力してから保存に失敗する」という体験を防ぐ（2026-12-17追加）。 -->
             <div class="profile-field profile-field-wide" data-field="self_pr">
                 <dt>自己PR</dt>
                 <dd class="profile-field-view"></dd>
-                <dd class="profile-field-edit" hidden><textarea rows="5"></textarea></dd>
+                <dd class="profile-field-edit" hidden><textarea rows="5" maxlength="1000"></textarea></dd>
             </div>
             <div class="profile-field profile-field-wide" data-field="hobbies_and_skills">
                 <dt>趣味・特技など</dt>
                 <dd class="profile-field-view"></dd>
-                <dd class="profile-field-edit" hidden><textarea rows="3"></textarea></dd>
+                <dd class="profile-field-edit" hidden><textarea rows="3" maxlength="1000"></textarea></dd>
             </div>
-            <div class="profile-field profile-field-wide" data-field="request">
-                <dt>本人希望記入欄</dt>
+            <!-- 本人希望記入欄: 2026-12-17に単一欄から5項目へ分割した（ユーザー指示） -->
+            <div class="profile-field profile-field-wide" data-field="desired_work_style">
+                <dt>本人希望（勤務形態）</dt>
                 <dd class="profile-field-view"></dd>
-                <dd class="profile-field-edit" hidden><textarea rows="3"></textarea></dd>
+                <dd class="profile-field-edit" hidden><textarea rows="2" maxlength="1000"></textarea></dd>
+            </div>
+            <div class="profile-field profile-field-wide" data-field="desired_commute_time">
+                <dt>本人希望（通勤時間）</dt>
+                <dd class="profile-field-view"></dd>
+                <dd class="profile-field-edit" hidden><textarea rows="2" maxlength="1000"></textarea></dd>
+            </div>
+            <div class="profile-field profile-field-wide" data-field="desired_work_content">
+                <dt>本人希望（業務内容）</dt>
+                <dd class="profile-field-view"></dd>
+                <dd class="profile-field-edit" hidden><textarea rows="2" maxlength="1000"></textarea></dd>
+            </div>
+            <div class="profile-field profile-field-wide" data-field="desired_environment">
+                <dt>本人希望（使用環境）</dt>
+                <dd class="profile-field-view"></dd>
+                <dd class="profile-field-edit" hidden><textarea rows="2" maxlength="1000"></textarea></dd>
+            </div>
+            <div class="profile-field profile-field-wide" data-field="request_free_text">
+                <dt>本人希望（自由記述）</dt>
+                <dd class="profile-field-view"></dd>
+                <dd class="profile-field-edit" hidden><textarea rows="3" maxlength="1000"></textarea></dd>
             </div>
         </dl>
     </section>
@@ -209,7 +238,7 @@
             </thead>
             <tbody id="profile-work-history-list"></tbody>
         </table>
-        <button type="button" id="profile-add-work-history-button" class="profile-add-row-button" hidden>＋ 作業経歴を追加</button>
+        <button type="button" id="profile-add-work-history-button" class="profile-add-row-button" hidden>＋ 経験を追加</button>
     </section>
 </div>
 

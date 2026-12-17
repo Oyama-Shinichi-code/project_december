@@ -147,4 +147,41 @@ public class AdminTests : IClassFixture<CustomWebApplicationFactory>
 
         Assert.Equal(HttpStatusCode.Forbidden, demoteResponse.StatusCode);
     }
+
+    [Fact]
+    public async System.Threading.Tasks.Task GetUserProfile_AsNonAdmin_Returns403()
+    {
+        // 一般メンバーが他ユーザーのプロフィール閲覧APIを呼ぶと403になることを確認する
+        // （管理者専用の読み取り専用機能のため）。
+        var client = CreateClientWithCookies();
+        await client.PostAsJsonAsync("/api/auth/register", new { username = "profile_view_nonadmin", password = "password123" });
+        await client.PostAsJsonAsync("/api/auth/login", new { username = "profile_view_nonadmin", password = "password123" });
+
+        var response = await client.GetAsync("/api/admin/users/1/profile");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task GetUserProfile_AsAdmin_ReturnsTargetUsersProfile()
+    {
+        // 管理者としてログインすれば、対象ユーザーが保存したプロフィールの内容が
+        // 読み取り専用で取得できることを確認する（ユーザー名も合わせて返ってくる）。
+        var targetClient = CreateClientWithCookies();
+        var registerResponse = await targetClient.PostAsJsonAsync("/api/auth/register", new { username = "profile_view_target", password = "password123" });
+        var registered = await registerResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var targetId = registered.GetProperty("id").GetInt32();
+        await targetClient.PostAsJsonAsync("/api/auth/login", new { username = "profile_view_target", password = "password123" });
+        await targetClient.PutAsJsonAsync("/api/profile", new { full_name = "閲覧対象太郎" });
+
+        var adminClient = CreateClientWithCookies();
+        await adminClient.PostAsJsonAsync("/api/auth/login", new { username = User.InitialAdminUsername, password = InitialAdminPassword });
+
+        var response = await adminClient.GetAsync($"/api/admin/users/{targetId}/profile");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("profile_view_target", body.GetProperty("username").GetString());
+        Assert.Equal("閲覧対象太郎", body.GetProperty("profile").GetProperty("full_name").GetString());
+    }
 }

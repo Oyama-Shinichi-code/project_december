@@ -30,12 +30,15 @@ public class ProfileController : ControllerBase
 
     // Profileエンティティ（DBの形）をProfileResponse（API応答の形）に変換する。
     // 年齢はここで生年月日から計算する（DBには保存しない値のため）。
-    private static ProfileResponse ToResponse(Profile profile)
+    // internalにしているのは、管理者が他ユーザーのプロフィールを閲覧する機能（AdminController側）
+    // でも同じ変換処理を再利用するため（同じ変換ロジックを2箇所に重複させないための措置）。
+    internal static ProfileResponse ToResponse(Profile profile)
     {
         return new ProfileResponse
         {
             FuriganaName = profile.FuriganaName,
             FullName = profile.FullName,
+            Email = profile.Email,
             Gender = profile.Gender,
             BirthDate = profile.BirthDate,
             Age = CalculateAge(profile.BirthDate),
@@ -50,7 +53,11 @@ public class ProfileController : ControllerBase
             CarOwnershipStatus = profile.CarOwnershipStatus,
             SelfPr = profile.SelfPr,
             HobbiesAndSkills = profile.HobbiesAndSkills,
-            Request = profile.Request,
+            DesiredWorkStyle = profile.DesiredWorkStyle,
+            DesiredCommuteTime = profile.DesiredCommuteTime,
+            DesiredWorkContent = profile.DesiredWorkContent,
+            DesiredEnvironment = profile.DesiredEnvironment,
+            RequestFreeText = profile.RequestFreeText,
             UpdatedAt = profile.UpdatedAt,
             Skills = profile.Skills
                 .Select(s => new ProfileSkillItem { Category = s.Category, Name = s.Name, Level = s.Level })
@@ -158,6 +165,7 @@ public class ProfileController : ControllerBase
         // 単一項目はそのまま上書き。
         profile.FuriganaName = body.FuriganaName;
         profile.FullName = body.FullName;
+        profile.Email = body.Email;
         profile.Gender = body.Gender;
         profile.BirthDate = body.BirthDate;
         profile.Address = body.Address;
@@ -171,7 +179,11 @@ public class ProfileController : ControllerBase
         profile.CarOwnershipStatus = body.CarOwnershipStatus;
         profile.SelfPr = body.SelfPr;
         profile.HobbiesAndSkills = body.HobbiesAndSkills;
-        profile.Request = body.Request;
+        profile.DesiredWorkStyle = body.DesiredWorkStyle;
+        profile.DesiredCommuteTime = body.DesiredCommuteTime;
+        profile.DesiredWorkContent = body.DesiredWorkContent;
+        profile.DesiredEnvironment = body.DesiredEnvironment;
+        profile.RequestFreeText = body.RequestFreeText;
         profile.UpdatedAt = DateTime.UtcNow;
 
         // 可変件数のスキル・資格・作業経歴は、既存分を全削除してリクエストの内容で作り直す

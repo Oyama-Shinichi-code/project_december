@@ -58,8 +58,28 @@ namespace ProjectDecember.Api.Migrations
                     b.Property<int?>("DependentsCount")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("DesiredCommuteTime")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DesiredEnvironment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DesiredWorkContent")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DesiredWorkStyle")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Education")
                         .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("FullName")
@@ -78,6 +98,7 @@ namespace ProjectDecember.Api.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("HobbiesAndSkills")
+                        .HasMaxLength(1000)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Hometown")
@@ -95,10 +116,12 @@ namespace ProjectDecember.Api.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Request")
+                    b.Property<string>("RequestFreeText")
+                        .HasMaxLength(1000)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("SelfPr")
+                        .HasMaxLength(1000)
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("UpdatedAt")

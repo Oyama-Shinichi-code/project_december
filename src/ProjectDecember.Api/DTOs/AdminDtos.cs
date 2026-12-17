@@ -13,3 +13,13 @@ public class AdminUserListItem
     public Models.UserRole Role { get; set; }
     public DateTime CreatedAt { get; set; }
 }
+
+/// <summary>
+/// 管理者が他ユーザーのプロフィールを閲覧するAPI（AdminController.GetUserProfile）のレスポンス。
+/// 対象ユーザーのユーザー名も一緒に返す（画面側で「〇〇さんのプロフィール」のように表示するため）。
+/// </summary>
+public class AdminUserProfileResponse
+{
+    public string Username { get; set; } = string.Empty;
+    public ProfileResponse Profile { get; set; } = new();
+}
