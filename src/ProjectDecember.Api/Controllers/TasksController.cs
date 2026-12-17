@@ -18,6 +18,11 @@ namespace ProjectDecember.Api.Controllers;
 [Route("api/tasks")]
 public class TasksController : ControllerBase
 {
+    // タイトルの上限は「表示幅」で判定する（全角=2, 半角=1。TextWidthHelper参照）。
+    // 30は全角15文字分に相当し、2026-12-16に単純な文字数制限（15文字固定）から変更した
+    // （全角だけなら従来通り15文字、半角を混ぜればもっと多く入力できるようにするため）。
+    private const int TitleMaxDisplayWidth = 30;
+
     private readonly AppDbContext _db;
     private readonly CurrentUserAccessor _currentUserAccessor;
 
@@ -57,6 +62,7 @@ public class TasksController : ControllerBase
         UpdatedAt = task.UpdatedAt,
         CategoryId = task.CategoryId,
         CategoryName = task.Category?.Name,
+        Priority = task.Priority,
     };
 
     /// <summary>
@@ -84,6 +90,13 @@ public class TasksController : ControllerBase
             return Unauthorized(new { detail = "Not authenticated" });
         }
 
+        // タイトルの表示幅チェック（全角=2, 半角=1換算で30、つまり全角15文字相当まで）。
+        // DataAnnotationsのMaxLengthでは表示幅での判定ができないため、ここで手動チェックする。
+        if (TextWidthHelper.GetDisplayWidth(request.Title) > TitleMaxDisplayWidth)
+        {
+            return UnprocessableEntity(new { detail = "title is too long" });
+        }
+
         // カテゴリーが指定された場合は、存在し、かつ自分自身のカテゴリーであることを確認する
         // （他人のカテゴリーIDを指定してタスクを紐付けられてしまうことを防ぐ）。
         Category? category = null;
@@ -104,6 +117,7 @@ public class TasksController : ControllerBase
             DueDate = request.DueDate,
             CategoryId = category?.Id,
             Category = category,
+            Priority = request.Priority,
         };
         _db.Tasks.Add(newTask);
         await _db.SaveChangesAsync();
@@ -113,12 +127,22 @@ public class TasksController : ControllerBase
 
     /// <summary>
     /// ログイン中ユーザー自身のタスクのみを一覧取得する（他ユーザーのタスクは絶対に含めない）。
-    /// 並び順は期限日の昇順（期限未設定のタスクは常に最後）で固定する。
+    /// 並び順は「未完了を上・完了済みを下」にグループ分けした上で、各グループ内はさらに
+    /// 優先度（高いものが先）→期限日の昇順（期限未設定のタスクは常に最後）で固定する
+    /// （2026-12-17、ユーザー指示により優先度機能を追加した際に、完了状態の次のソートキーとして
+    /// 優先度を追加。これにより優先度「高」のタスクが各完了状態グループの先頭に集まる）。
+    /// 完了済みタスクを未完了に戻すと、保存してある優先度・期限日に基づいて元の位置に自然に戻る
+    /// （並び順を手動で記憶しているわけではなく、常にこの多段階ソートで計算し直しているため）。
     /// categoryIdを指定すると、そのカテゴリーのタスクだけに絞り込める
     /// （クエリ文字列 ?category_id=... で指定する。例: GET /api/tasks?category_id=3）。
+    /// priorityを指定すると、その優先度のタスクだけに絞り込める
+    /// （クエリ文字列 ?priority=... で指定する。例: GET /api/tasks?priority=High。
+    /// 2026-12-17、ユーザー指示により優先度での絞り込み機能を追加）。
     /// </summary>
     [HttpGet]
-    public async System.Threading.Tasks.Task<IActionResult> ListTasks([FromQuery(Name = "category_id")] int? categoryId)
+    public async System.Threading.Tasks.Task<IActionResult> ListTasks(
+        [FromQuery(Name = "category_id")] int? categoryId,
+        [FromQuery(Name = "priority")] Models.TaskPriority? priority)
     {
         var currentUser = await _currentUserAccessor.GetCurrentUserAsync();
         if (currentUser is null)
@@ -136,10 +160,19 @@ public class TasksController : ControllerBase
             query = query.Where(t => t.CategoryId == categoryId.Value);
         }
 
-        // 期限未設定（null）のタスクは常に最後に表示したいので、
-        // 「期限が設定されているかどうか（降順で設定済み=trueを先に）」を第一ソートキーにする。
+        if (priority is not null)
+        {
+            query = query.Where(t => t.Priority == priority.Value);
+        }
+
+        // 第一ソートキー: 完了状態（false=未完了を先に表示）。
+        // 第二ソートキー: 優先度（降順。TaskPriority.High=2が一番大きいため、降順で高いものが先に来る）。
+        // 第三・第四ソートキー: 期限未設定（null）のタスクは常に各グループの最後に表示したいので、
+        // 「期限が設定されているかどうか（降順で設定済み=trueを先に）」→期限日昇順の順にソートする。
         var tasks = await query
-            .OrderByDescending(t => t.DueDate != null)
+            .OrderBy(t => t.IsDone)
+            .ThenByDescending(t => t.Priority)
+            .ThenByDescending(t => t.DueDate != null)
             .ThenBy(t => t.DueDate)
             .ToListAsync();
 
@@ -179,9 +212,10 @@ public class TasksController : ControllerBase
         if (root.TryGetProperty("title", out var titleElement) && titleElement.ValueKind == JsonValueKind.String)
         {
             var title = titleElement.GetString() ?? string.Empty;
-            if (string.IsNullOrEmpty(title) || title.Length > 200)
+            // タイトルの上限は表示幅30（全角15文字相当。TitleMaxDisplayWidth参照）。
+            if (string.IsNullOrEmpty(title) || TextWidthHelper.GetDisplayWidth(title) > TitleMaxDisplayWidth)
             {
-                return UnprocessableEntity(new { detail = "title must be between 1 and 200 characters" });
+                return UnprocessableEntity(new { detail = "title is too long" });
             }
             task.Title = title;
         }
@@ -203,6 +237,18 @@ public class TasksController : ControllerBase
         if (root.TryGetProperty("is_done", out var isDoneElement) && isDoneElement.ValueKind != JsonValueKind.Null)
         {
             task.IsDone = isDoneElement.GetBoolean();
+        }
+
+        // 優先度（"high"/"medium"/"low"の文字列。2026-12-17、ユーザー指示により追加）。
+        // Enum.TryParseはデフォルトでは大文字小文字を区別しないため、ignoreCase: trueで
+        // クライアント側の表記ゆれ（大文字小文字）にも耐えられるようにしている。
+        if (root.TryGetProperty("priority", out var priorityElement) && priorityElement.ValueKind == JsonValueKind.String)
+        {
+            if (!Enum.TryParse<Models.TaskPriority>(priorityElement.GetString(), ignoreCase: true, out var parsedPriority))
+            {
+                return UnprocessableEntity(new { detail = "invalid priority" });
+            }
+            task.Priority = parsedPriority;
         }
 
         if (root.TryGetProperty("category_id", out var categoryIdElement))

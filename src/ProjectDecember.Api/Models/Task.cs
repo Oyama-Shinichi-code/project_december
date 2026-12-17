@@ -38,6 +38,10 @@ public class Task
     // 完了フラグ。デフォルトは未完了（false）。
     public bool IsDone { get; set; } = false;
 
+    // 優先度（高/中/低）。デフォルトは「中」（2026-12-17、ユーザー指示により追加。
+    // 既存タスク・新規作成時に優先度を指定しなかった場合、極端な値にならないよう中間の「中」を既定値にした）。
+    public TaskPriority Priority { get; set; } = TaskPriority.Medium;
+
     // 作成日時。UTCで統一して記録する（タイムゾーンのずれを防ぐため）。
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

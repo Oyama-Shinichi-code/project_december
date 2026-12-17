@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
+using ProjectDecember.Api.Models;
 
 namespace ProjectDecember.Api.DTOs;
 
@@ -7,9 +8,12 @@ namespace ProjectDecember.Api.DTOs;
 public class TaskCreateRequest
 {
     // タイトルは必須。空文字での作成を防ぐため Required + MinLength(1)。
+    // 上限は「表示幅」30（全角=2, 半角=1換算で全角15文字相当。2026-12-16、ユーザー指示により
+    // 単純な文字数制限（15文字固定）から変更）。表示幅での判定はDataAnnotationsだけでは
+    // できないため、[MaxLength]は付けず、TasksController.CreateTask側で手動チェックする
+    // （TextWidthHelper, TasksController.TitleMaxDisplayWidth参照）。
     [Required]
     [MinLength(1)]
-    [MaxLength(200)]
     public string Title { get; set; } = string.Empty;
 
     public string? Description { get; set; }
@@ -20,6 +24,13 @@ public class TaskCreateRequest
     // 既存のカテゴリーを選ぶ場合はここにIDを指定する。新規カテゴリーを作りたい場合は
     // 先に POST /api/categories でカテゴリーを作成し、返ってきたIDをここに指定する。
     public int? CategoryId { get; set; }
+
+    // 優先度（高/中/低）。指定しなければモデル側のデフォルト（Medium=「中」）になる
+    // （2026-12-17、ユーザー指示により追加）。JSON上は数値ではなく"Low"/"Medium"/"High"という
+    // 文字列でやり取りする（他のenum（UserRole）は数値のままのため、ここではグローバル設定ではなく
+    // このプロパティ単体にJsonConverterを付けている。Program.cs参照）。
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public TaskPriority Priority { get; set; } = TaskPriority.Medium;
 }
 
 /// <summary>
@@ -35,8 +46,8 @@ public class TaskCreateRequest
 /// </summary>
 public class TaskUpdateRequest
 {
+    // 上限は表示幅30（全角15文字相当。TaskCreateRequest.Titleのコメント・TextWidthHelper参照）。
     [MinLength(1)]
-    [MaxLength(200)]
     public string? Title { get; set; }
 
     public string? Description { get; set; }
@@ -48,6 +59,11 @@ public class TaskUpdateRequest
     // 所属カテゴリーの変更先ID。nullを明示的に送ると「未分類に戻す」という意味になる
     // （フィールド自体が送られてこなかった場合は変更しない。TasksController参照）。
     public int? CategoryId { get; set; }
+
+    // 優先度（高/中/低）。フィールド自体が送られてこなかった場合は変更しない
+    // （2026-12-17、ユーザー指示により追加。TasksController参照。JsonConverterの理由はTaskCreateRequest.Priority参照）。
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public TaskPriority? Priority { get; set; }
 }
 
 /// <summary>タスク情報をレスポンスとして返す際の形。</summary>
@@ -69,4 +85,9 @@ public class TaskResponse
     // 別途問い合わせる必要がないようにしている。
     public int? CategoryId { get; set; }
     public string? CategoryName { get; set; }
+
+    // 優先度（高/中/低）。JSON上は"Low"/"Medium"/"High"の文字列になる
+    // （2026-12-17、ユーザー指示により追加。JsonConverterの理由はTaskCreateRequest.Priority参照）。
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public TaskPriority Priority { get; set; }
 }

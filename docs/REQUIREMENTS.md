@@ -38,19 +38,28 @@
 
 ### 4.2 タスク管理
 - タスクの新規作成（タイトル必須、詳細・期限は任意。期限は標準の`<input type="date">`で入力）
-- タスク一覧表示（ログインユーザー自身のタスクのみ表示、期限日の昇順。期限未設定のタスクは常に最後）
+- タスク一覧表示（ログインユーザー自身のタスクのみ表示。完了状態→優先度→期限日の順に並ぶ。期限未設定のタスクは常に最後）
+- 一覧表示／カレンダー表示の切り替え（2026-12-17追加）。カレンダー表示では月単位でタスクを確認でき、
+  期限未設定のタスクはカレンダー本体の下に専用の一覧として表示する。日付セルの「＋」ボタンから、
+  その日付を期限にした新規タスクをモーダルウィンドウ経由で追加できる。カレンダー上のタスクをクリックすると、
+  一覧表示と同じ内容・機能（詳細表示、編集、削除、完了切替）を持つ詳細モーダルが開く。
 - タスクの完了／未完了の切り替え
-- タスクの編集（タイトル・詳細・期限・カテゴリー）
+- タスクの編集（タイトル・詳細・期限・優先度・カテゴリー）
 - タスクの削除
+- タスクの優先度設定（4.5参照）
 - タスクのカテゴリー分け（4.4参照）。タスク一覧はカテゴリーで絞り込み表示できる。
 
-実装: `src/ProjectDecember.Api/Controllers/TasksController.cs`（エンドポイントは`/api/tasks`配下）。
+実装: `src/ProjectDecember.Api/Controllers/TasksController.cs`（エンドポイントは`/api/tasks`配下）、
+`src/ProjectDecember.Api/Pages/Tasks.cshtml`・`wwwroot/js/tasks.js`（カレンダー表示・各種モーダル）。
 
 ### 4.3 データモデル
 - `User`（`src/ProjectDecember.Api/Models/User.cs`）: Id, Username, HashedPassword, CreatedAt, Tasks（ナビゲーションプロパティ）, Categories（ナビゲーションプロパティ）
-- `Task`（`src/ProjectDecember.Api/Models/Task.cs`）: Id, UserId (FK), Title, Description, DueDate, IsDone, CreatedAt, UpdatedAt, CategoryId (FK, 任意)
+- `Task`（`src/ProjectDecember.Api/Models/Task.cs`）: Id, UserId (FK), Title, Description, DueDate, IsDone, Priority, CreatedAt, UpdatedAt, CategoryId (FK, 任意)
 - `Category`（`src/ProjectDecember.Api/Models/Category.cs`）: Id, UserId (FK), Name
+- `TaskPriority`（`src/ProjectDecember.Api/Models/TaskPriority.cs`）: Low / Medium / High の列挙型（4.5参照）
 - JSONでのやり取りは`snake_case`（`due_date`, `is_done`, `category_id`等）に統一している（詳細はCLAUDE.md参照）。
+  `priority`のみ値自体は`"High"`/`"Medium"`/`"Low"`という文字列（PascalCase）で返す
+  （既存の`UserRole`列挙型が数値のままやり取りする前提で実装済みのため、優先度だけJSON変換方法を変えている。理由は4.5参照）。
 
 ### 4.4 カテゴリー機能
 - タスクを分類するカテゴリーを、ユーザーごとに作成・一覧取得・削除できる。
@@ -63,6 +72,18 @@
 `TasksController.cs`のタスク作成・一覧取得・更新処理（カテゴリー紐付け・絞り込み部分）。
 2026-12-16追加（旧6章「将来の拡張候補」に記載していたカテゴリ分け・タグ機能のうち、カテゴリー分けを実装したもの）。
 
+### 4.5 優先度機能
+- タスクに優先度（高/中/低、`TaskPriority`列挙型）を設定できる。新規作成フォーム・編集フォームとも
+  プルダウンで選択する。指定しなければデフォルトの「中」（`Medium`）になる。
+- 一覧表示・カレンダー詳細モーダルでは、タイトル行の下に優先度バッジ（高=赤系、中=橙系、低=灰系の色分け）を表示する。
+  カレンダーの日付セル内の簡易表示では、文字を増やさず左側のボーダー色だけで優先度を示す。
+- タスク一覧の並び順は、完了状態の次に優先度（高いものが先）を見るようになった（4.2参照）。
+- タスク一覧は `priority` クエリパラメータで優先度絞り込み表示ができる（カテゴリー絞り込みと併用可）。
+
+実装: `src/ProjectDecember.Api/Models/TaskPriority.cs`、`Controllers/TasksController.cs`（作成時のデフォルト値・
+PATCH時の更新・並び替え）、`DTOs/TaskDtos.cs`（各DTOの`Priority`プロパティ）、
+`wwwroot/js/tasks.js`（`PRIORITY_LABELS`/`PRIORITY_BADGE_CLASSES`）。2026-12-17追加（ユーザー指示）。
+
 ## 5. 非機能要件
 - ローカル実行のみ。外部ネットワークへの公開は行わない。
 - パスワードは平文で保存・ログ出力しない。
@@ -70,11 +91,14 @@
 - テストカバレッジ: 主要なAPIエンドポイント（認証・タスクCRUD）は全てテストで担保する。
 
 ## 6. 将来の拡張候補（スコープ外・検討事項）
-- タスクの並び替え（日付順・タスク名順・手動順）、ドラッグ&ドロップでの並び替え
+- タスクの並び替え（日付順・タスク名順・手動順）、ドラッグ&ドロップでの並び替え（優先度順は4.2/4.5で実装済み）
 - 日付入力UIの改善（自作コンポーネント化等）
 - 期限の期間入力（開始日〜終了日）
 - メールアドレス登録＋リマインド送信
-- タスクのカレンダー表示
+- 繰り返しタスク（毎日・毎週など）
+- 期限切れ・今日期限タスクの強調表示
+- タスクのキーワード検索・絞り込み
+- 完了数などの統計ダッシュボード
 - データ/ファイル処理ツール機能の追加（CSV集計など）
 - 習慣化トラッカーなど、タスク管理以外の生活管理機能
 - フロントエンドのReact等への移行（画面数が増え、素のHTML/JS管理が煩雑になった場合）

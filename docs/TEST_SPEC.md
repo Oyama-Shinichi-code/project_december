@@ -58,6 +58,14 @@ dotnet test ProjectDecember.sln
 | `DeleteTask` | タスクを削除（`DELETE /api/tasks/{id}`）すると、一覧から消える。 |
 | `UserCannotAccessOtherUsersTask` | 他ユーザーが作成したタスクは、一覧に出てこない。IDを直接指定して更新・削除しようとしても404エラーになる（存在自体を教えない）。**アクセス制御の中核となる最重要テスト。** |
 | `TasksAreListedInDueDateOrderWithUnsetDatesLast` | タスク一覧は期限日の昇順に並び、期限未設定のタスクは常に最後に表示される。 |
+| `CompletedTasksSinkToBottomAndRestorePositionWhenUndone` | 完了（`is_done = true`）にしたタスクは一覧の末尾（完了済みグループ）に移動する。未完了（`is_done = false`）に戻すと、期限日順での元の位置に自然に戻る。 |
+| `TitleExceedingDisplayWidthIsRejected` | タイトルの上限は表示幅30（全角=2, 半角=1換算。2026-12-16、単純な文字数制限から変更）。全角16文字（表示幅32）・半角31文字（表示幅31）は作成・更新（PATCH）とも422。全角15文字・半角30文字ちょうどは作成可能。 |
+| `CreateTask_DefaultsToMediumPriority` | 優先度（`priority`）を指定せずに作成すると、デフォルトの`"Medium"`（中）になる（2026-12-17、優先度機能を追加）。 |
+| `CreateTask_WithExplicitPriority` | 作成時に優先度（`"High"`/`"Medium"`/`"Low"`）を指定すると、その値がそのまま保存される。 |
+| `UpdateTask_ChangesPriority` | 優先度をPATCHで変更できる。 |
+| `UpdateTask_RejectsInvalidPriority` | `"high"`/`"medium"`/`"low"`以外の文字列を`priority`に送ると422エラーになる。 |
+| `TasksAreListedInPriorityOrderWithinSameCompletionState` | 同じ完了状態の中では、優先度が高い順（高→中→低）に並ぶ。期限日より優先度ソートの方が優先される。 |
+| `ListTasks_FilteredByPriority_ReturnsOnlyMatchingTasks` | `?priority=...`を指定すると、その優先度のタスクだけに絞り込まれる（2026-12-17、優先度での絞り込み機能を追加）。 |
 
 ### テスト実装上の注意
 - `AuthTests`/`TasksTests`はいずれも`IClassFixture<CustomWebApplicationFactory>`で同じインメモリDBを
@@ -67,9 +75,27 @@ dotnet test ProjectDecember.sln
 
 ### このコードから分かる仕様（補足）
 - タスク一覧は常にログイン中ユーザー自身のものだけが返る（他ユーザーのタスクは混在しない）。
-- タスクのタイトルは必須、詳細（description）と期限（due_date）は任意。
+- タスクのタイトルは必須。上限は「表示幅」30（全角=2, 半角=1換算。全角だけなら15文字、半角を混ぜれば
+  最大30文字まで入力可能。2026-12-16にユーザー指示で単純な文字数制限（15文字固定）から変更）。
+  表示幅の判定ロジックは `Services/TextWidthHelper.cs`（サーバー側）と `wwwroot/js/tasks.js`（JS側、入力時のリアルタイム制御）に
+  同じ基準で複製しているため、判定範囲を変える場合は両方を直す必要がある。
+  詳細（description）と期限（due_date）は任意。詳細は複数行入力可能（改行OK）。
+  表示側（一覧・カレンダー詳細モーダル共通）の折り返しは、2026-12-17以降は固定文字数ではなく
+  CSS（`wwwroot/css/style.css`の`.task-description`、`white-space: pre-wrap`）に任せ、ユーザーが
+  入力した改行だけ保持しつつ、残りは表示先の実際の幅に応じてブラウザが自動的に折り返す
+  （以前は一覧表示の幅を基準にした固定文字数で折り返していたため、幅の異なるカレンダー詳細
+  モーダルで表示すると意図しない位置で改行される不具合があった）。
+- 優先度（`priority`）は`"High"`/`"Medium"`/`"Low"`の3段階（2026-12-17、ユーザー指示により追加）。
+  指定しなければモデル側のデフォルト`"Medium"`になる。JSON上は数値ではなく文字列でやり取りする
+  （`DTOs/TaskDtos.cs`の各`Priority`プロパティに付けた`[JsonConverter(typeof(JsonStringEnumConverter))]`
+  属性による。ユーザーの権限区分`UserRole`は数値のままやり取りする前提で書かれた既存テストが
+  あるため、Program.cs側でenumを一律文字列化するグローバル設定ではなく、Priorityプロパティ単体に
+  付ける方式にしている）。
 - 更新APIは「指定したフィールドだけ」を変更する部分更新方式（PATCH）。
-- タスク一覧の並び順は期限日の昇順で固定（期限未設定のタスクは常に最後）。並び替え方法の切り替えは未実装（将来の拡張候補）。
+- タスク一覧の並び順は「未完了を上・完了済みを下」にグループ分けした上で、各グループ内はさらに
+  優先度（高いものが先）→期限日の昇順で固定（期限未設定のタスクは各グループの最後）。
+  並び順を手動で記憶しているわけではなく常にこの多段階ソートで計算し直すため、完了済みを未完了に
+  戻すと優先度・期限日順での元の位置に自然に戻る。並び替え方法の切り替えは未実装（将来の拡張候補）。
 
 ---
 
@@ -127,6 +153,6 @@ dotnet test ProjectDecember.sln
 ---
 
 ## 未カバーの観点（今後追加検討）
-- タスクのタイトルが空文字・201文字以上の場合の挙動（バリデーションエラーになるはずだが、現時点でテスト未作成）。
+- タスクのタイトルが空文字・16文字以上の場合の挙動（バリデーションエラーになるはずだが、現時点でテスト未作成）。
 - パスワードが8文字未満での新規登録時の挙動確認。
 - 同時に複数のタスクを作成した際の並び順（作成日時の降順）の確認。

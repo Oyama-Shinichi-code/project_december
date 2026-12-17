@@ -177,4 +177,173 @@ public class TasksTests : IClassFixture<CustomWebApplicationFactory>
 
         Assert.Equal(new[] { "早い期限", "遅い期限", "期限なしタスク" }, titles);
     }
+
+    [Fact]
+    public async System.Threading.Tasks.Task CompletedTasksSinkToBottomAndRestorePositionWhenUndone()
+    {
+        // 「完了」にしたタスクは一覧の下（完了済みグループ）に移動し、
+        // 「未完了」に戻すと元の並び順（期限日順）の位置に自然に戻ることを確認する。
+        var client = CreateClientWithCookies();
+        await RegisterAndLoginAsync(client, "sortuser2");
+
+        var createEarly = await client.PostAsJsonAsync("/api/tasks", new { title = "早い期限", due_date = "2026-12-01" });
+        var earlyId = (await createEarly.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+        await client.PostAsJsonAsync("/api/tasks", new { title = "遅い期限", due_date = "2026-12-31" });
+        await client.PostAsJsonAsync("/api/tasks", new { title = "期限なしタスク" });
+
+        async System.Threading.Tasks.Task<string[]> GetTitlesAsync()
+        {
+            var listResponse = await client.GetAsync("/api/tasks");
+            var tasks = await listResponse.Content.ReadFromJsonAsync<JsonElement>();
+            return tasks.EnumerateArray().Select(t => t.GetProperty("title").GetString()!).ToArray();
+        }
+
+        // 最も早い期限のタスクを完了にすると、一覧の末尾（完了済みグループ）に移動する。
+        await client.PatchAsync($"/api/tasks/{earlyId}", JsonContent.Create(new { is_done = true }));
+        Assert.Equal(new[] { "遅い期限", "期限なしタスク", "早い期限" }, await GetTitlesAsync());
+
+        // 未完了に戻すと、期限日順での元の位置（先頭）に戻る。
+        await client.PatchAsync($"/api/tasks/{earlyId}", JsonContent.Create(new { is_done = false }));
+        Assert.Equal(new[] { "早い期限", "遅い期限", "期限なしタスク" }, await GetTitlesAsync());
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task TitleExceedingDisplayWidthIsRejected()
+    {
+        // タイトルの上限は「表示幅」30（全角=2, 半角=1換算。2026-12-16、ユーザー指示により
+        // 単純な文字数制限（15文字固定）から変更）。全角だけなら従来通り15文字、
+        // 半角を混ぜればその分多く（半角のみなら30文字まで）入力できることを確認する。
+        var client = CreateClientWithCookies();
+        await RegisterAndLoginAsync(client, "titlelimituser1");
+
+        // 全角16文字（表示幅32）は上限超過で422エラーになる。
+        var tooLongFullWidthTitle = new string('あ', 16);
+        var createResponse = await client.PostAsJsonAsync("/api/tasks", new { title = tooLongFullWidthTitle });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, createResponse.StatusCode);
+
+        // 全角15文字（表示幅30）ちょうどなら作成できる。
+        var exactlyFifteenFullWidthTitle = new string('あ', 15);
+        var okCreateResponse = await client.PostAsJsonAsync("/api/tasks", new { title = exactlyFifteenFullWidthTitle });
+        Assert.Equal(HttpStatusCode.Created, okCreateResponse.StatusCode);
+        var createdTask = await okCreateResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var taskId = createdTask.GetProperty("id").GetInt32();
+
+        // 半角30文字（表示幅30）ちょうどなら、全角15文字より文字数は多いが作成できる。
+        var exactlyThirtyHalfWidthTitle = new string('a', 30);
+        var okHalfWidthResponse = await client.PostAsJsonAsync("/api/tasks", new { title = exactlyThirtyHalfWidthTitle });
+        Assert.Equal(HttpStatusCode.Created, okHalfWidthResponse.StatusCode);
+
+        // 半角31文字（表示幅31）は上限超過で422エラーになる。
+        var tooLongHalfWidthTitle = new string('a', 31);
+        var tooLongHalfWidthResponse = await client.PostAsJsonAsync("/api/tasks", new { title = tooLongHalfWidthTitle });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, tooLongHalfWidthResponse.StatusCode);
+
+        // 更新時（PATCH）でも同様に表示幅超過は422エラーになる。
+        var updateResponse = await client.PatchAsync($"/api/tasks/{taskId}", JsonContent.Create(new { title = tooLongFullWidthTitle }));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, updateResponse.StatusCode);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task CreateTask_DefaultsToMediumPriority()
+    {
+        // 優先度を指定せずにタスクを作成すると、デフォルトの「Medium」（中）になることを確認する
+        // （2026-12-17、ユーザー指示により優先度機能を追加）。
+        var client = CreateClientWithCookies();
+        await RegisterAndLoginAsync(client, "priorityuser1");
+
+        var createResponse = await client.PostAsJsonAsync("/api/tasks", new { title = "優先度未指定のタスク" });
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+        var created = await createResponse.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal("Medium", created.GetProperty("priority").GetString());
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task CreateTask_WithExplicitPriority()
+    {
+        // 優先度を明示的に指定して作成すると、その値がそのまま反映されることを確認する。
+        var client = CreateClientWithCookies();
+        await RegisterAndLoginAsync(client, "priorityuser2");
+
+        var createResponse = await client.PostAsJsonAsync("/api/tasks", new { title = "優先度高のタスク", priority = "High" });
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+        var created = await createResponse.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal("High", created.GetProperty("priority").GetString());
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task UpdateTask_ChangesPriority()
+    {
+        // 優先度をPATCHで変更できることを確認する。
+        var client = CreateClientWithCookies();
+        await RegisterAndLoginAsync(client, "priorityuser3");
+
+        var createResponse = await client.PostAsJsonAsync("/api/tasks", new { title = "優先度を変更するタスク" });
+        var created = await createResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var taskId = created.GetProperty("id").GetInt32();
+
+        var updateResponse = await client.PatchAsync($"/api/tasks/{taskId}", JsonContent.Create(new { priority = "Low" }));
+        Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
+        var updated = await updateResponse.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal("Low", updated.GetProperty("priority").GetString());
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task UpdateTask_RejectsInvalidPriority()
+    {
+        // "high"/"medium"/"low"以外の文字列が送られてきた場合は422エラーになることを確認する。
+        var client = CreateClientWithCookies();
+        await RegisterAndLoginAsync(client, "priorityuser4");
+
+        var createResponse = await client.PostAsJsonAsync("/api/tasks", new { title = "不正な優先度のテスト" });
+        var created = await createResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var taskId = created.GetProperty("id").GetInt32();
+
+        var updateResponse = await client.PatchAsync($"/api/tasks/{taskId}", JsonContent.Create(new { priority = "invalid" }));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, updateResponse.StatusCode);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task TasksAreListedInPriorityOrderWithinSameCompletionState()
+    {
+        // 同じ完了状態（未完了）の中では、優先度が高いものほど先に並ぶことを確認する
+        // （完了状態→優先度→期限日の順。2026-12-17、ユーザー指示により優先度機能を追加した際に決定）。
+        var client = CreateClientWithCookies();
+        await RegisterAndLoginAsync(client, "priorityuser5");
+
+        await client.PostAsJsonAsync("/api/tasks", new { title = "優先度低", priority = "Low", due_date = "2026-12-01" });
+        await client.PostAsJsonAsync("/api/tasks", new { title = "優先度高", priority = "High", due_date = "2026-12-31" });
+        await client.PostAsJsonAsync("/api/tasks", new { title = "優先度中", priority = "Medium", due_date = "2026-12-15" });
+
+        var listResponse = await client.GetAsync("/api/tasks");
+        var tasks = await listResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var titles = tasks.EnumerateArray().Select(t => t.GetProperty("title").GetString()).ToArray();
+
+        // 期限日では「優先度低」が一番早いが、優先度ソートが期限日より優先されるため、
+        // 優先度の高い順（高→中→低）に並ぶ。
+        Assert.Equal(new[] { "優先度高", "優先度中", "優先度低" }, titles);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task ListTasks_FilteredByPriority_ReturnsOnlyMatchingTasks()
+    {
+        // ?priority=... を指定すると、その優先度のタスクだけに絞り込まれることを確認する
+        // （2026-12-17、ユーザー指示により優先度での絞り込み機能を追加）。
+        var client = CreateClientWithCookies();
+        await RegisterAndLoginAsync(client, "priorityuser6");
+
+        await client.PostAsJsonAsync("/api/tasks", new { title = "高のタスク", priority = "High" });
+        await client.PostAsJsonAsync("/api/tasks", new { title = "中のタスクA", priority = "Medium" });
+        await client.PostAsJsonAsync("/api/tasks", new { title = "中のタスクB", priority = "Medium" });
+        await client.PostAsJsonAsync("/api/tasks", new { title = "低のタスク", priority = "Low" });
+
+        var listResponse = await client.GetAsync("/api/tasks?priority=Medium");
+        Assert.Equal(HttpStatusCode.OK, listResponse.StatusCode);
+        var tasks = await listResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var titles = tasks.EnumerateArray().Select(t => t.GetProperty("title").GetString()).ToArray();
+
+        Assert.Equal(new[] { "中のタスクA", "中のタスクB" }, titles);
+    }
 }
