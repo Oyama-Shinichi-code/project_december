@@ -45,6 +45,10 @@ public class AppDbContext : DbContext
     public DbSet<ProfileEducation> ProfileEducations => Set<ProfileEducation>();
     public DbSet<ProfileEmployment> ProfileEmployments => Set<ProfileEmployment>();
 
+    // Equipment（社内設備・備品）テーブルへのアクセス窓口。
+    // 2026-12-17、ユーザー指示により社内設備・備品管理機能を追加した際に追加。Models/Equipment.cs参照。
+    public DbSet<Equipment> Equipments => Set<Equipment>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // ユーザー名は重複登録を防ぐため一意制約を付ける（検索も多いため自動的にインデックスも張られる）。
@@ -154,5 +158,15 @@ public class AppDbContext : DbContext
             .WithMany(p => p.Employments)
             .HasForeignKey(e => e.ProfileId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // Equipment:CurrentBorrower(User) = 多:1（任意）の関係。ユーザーを削除しても備品自体は
+        // 消さず、「誰も借りていない」状態（CurrentBorrowerId = null）に戻すだけにする
+        // （退職等でユーザーが削除されても、備品の登録情報自体は残す想定。2026-12-17、
+        // ユーザー指示により社内設備・備品管理機能を追加した際に追加）。
+        modelBuilder.Entity<Equipment>()
+            .HasOne(e => e.CurrentBorrower)
+            .WithMany()
+            .HasForeignKey(e => e.CurrentBorrowerId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }

@@ -276,10 +276,58 @@ dotnet test ProjectDecember.sln
 
 ---
 
+## 社内設備・備品管理機能（`tests_dotnet/ProjectDecember.Api.Tests/EquipmentTests.cs`）
+
+ベースURL: `/api/equipment`
+
+2026-12-17、ユーザー指示により追加。備品を「共用設備（`IsRentable=false`。例: 冷蔵庫、電子レンジ）」
+「個人貸与備品（`IsRentable=true`。例: サブモニター、袖机、パソコン）」の2種類に分けて登録する。
+追加・編集・削除は管理者のみ、閲覧はログイン中の全ユーザー、「借りる/返却する」は本人のみ行える。
+
+| テスト名 | 確認している仕様 |
+|---|---|
+| `CreateEquipment_RequiresLogin` | 未ログイン状態で追加しようとすると401エラーになる。 |
+| `CreateEquipment_AsNonAdmin_Fails` | 一般メンバーが追加しようとすると403エラーになる。 |
+| `CreateEquipment_AsAdmin_Succeeds` | 管理者は備品を追加できる。共用設備(`is_rentable=false`)のデフォルトの状態は「使用中(`InUse`)」（2026-12-17、ユーザー指示により決定）。 |
+| `CreateEquipment_RentableWithoutStatus_DefaultsToUnused` | 個人貸与備品(`is_rentable=true`)のデフォルトの状態は「未使用(`Unused`)」（共用設備とはデフォルトが異なる。2026-12-17、ユーザー指示により追加）。 |
+| `ListEquipment_VisibleToNonAdminUsers` | 一覧の閲覧は一般メンバーでも可能（管理者専用ではない）。 |
+| `BorrowAndReturnRentableEquipment_Succeeds` | 個人貸与備品は、一般メンバーが自分で「借りる/返却する」操作ができる。 |
+| `BorrowEquipment_AlreadyBorrowedByOther_Fails` | 既に誰かが借りている備品を別のユーザーが借りようとすると422エラーになる。 |
+| `BorrowSharedEquipment_Fails` | 共用設備（`IsRentable=false`）は「借りる」操作自体ができない（422エラー）。 |
+| `ReturnEquipment_ByNonBorrower_Fails` | 自分が借りていない備品は返却できない（422エラー。他人の貸出を勝手に解除できないようにするための保護）。 |
+| `UpdateEquipment_Status_AsAdmin_Succeeds` | 管理者は備品の状態（故障中等）を更新できる。 |
+| `UpdateEquipment_AsNonAdmin_Fails` | 一般メンバーは備品情報を更新しようとすると403エラーになる。 |
+| `DeleteEquipment_AsAdmin_Succeeds` | 管理者は備品を削除できる。 |
+| `DeleteEquipment_AsNonAdmin_Fails` | 一般メンバーは備品を削除しようとすると403エラーになる。 |
+| `UpdateEquipment_ChangeToSharedWhileBorrowed_ClearsBorrower` | レンタル品を共用設備に変更すると、借りている人がいても現在の貸与者が自動的に解消される。 |
+| `BorrowEquipment_AutomaticallySwitchesStatusToInUse` | 「未使用」状態の備品を借りると、状態が自動的に「使用中(`InUse`)」に切り替わる（2026-12-17、ユーザー指示により追加）。 |
+
+### このコードから分かる仕様（補足）
+- 貸出の履歴は持たず、「現在の貸与者（`CurrentBorrowerId`）のみ」を管理するシンプルな設計にしている
+  （ユーザー指示により決定）。
+- 状態（`EquipmentStatus`）は「未使用(`Unused`)/使用中(`InUse`)/故障中(`Broken`)/修理中(`UnderRepair`)/
+  廃棄予定(`ScheduledForDisposal`)」の5段階（2026-12-17、ユーザー指示により「未使用」を追加し、
+  表示順もこの並びに変更。なお、既存DBの値（整数で保存）を壊さないため、C#側の列挙型自体の
+  内部値（`InUse=0`等）は変更せず、画面上の並び順（`Equipment.cshtml`のセレクト要素の順序）と
+  JS側の対応表（`equipment.js`の`STATUS_LABELS`等）の記載順だけを変更している）。
+  デフォルトは共用設備(`IsRentable=false`)と個人貸与備品(`IsRentable=true`)で異なる
+  （2026-12-17、ユーザー指示により決定。`EquipmentController.CreateEquipment`参照）。
+    - 共用設備: 「使用中」（登録した時点で既にみんなが使っている状態のため）。
+    - 個人貸与備品: 「未使用」（まだ誰も借りていない状態のため）。
+  （クライアント側がリクエストで`status`を明示的に指定した場合は、そちらが優先される。）
+  個人貸与備品を「借りる」操作すると、それまでの状態に関わらず自動的に「使用中」に
+  切り替わる（`EquipmentController.BorrowEquipment`参照）。
+  「未使用」への切り替えは管理者が手動で行う想定（返却時に自動で「未使用」に戻すことはしていない）。
+- 設置場所（`Location`）は任意項目。共用設備・個人貸与備品のどちらにも設定できる。
+- 備品の所有者（`CurrentBorrower`）となっていたユーザーが削除された場合、備品自体は消さず
+  「誰も借りていない」状態に戻すだけにする（`User:Equipment`の関係は`DeleteBehavior.SetNull`）。
+
+---
+
 ## 未カバーの観点（今後追加検討）
 - タスクのタイトルが空文字・16文字以上の場合の挙動（バリデーションエラーになるはずだが、現時点でテスト未作成）。
 - パスワードが8文字未満での新規登録時の挙動確認。
 - 同時に複数のタスクを作成した際の並び順（作成日時の降順）の確認。
-- 繰り返しタスクのフロント側UI（Pages/Tasks.cshtml、wwwroot/js/tasks.jsの新規作成フォーム部分）は
+- 繰り返しタスク・社内設備管理のフロント側UI（Pages/Tasks.cshtml、Pages/Equipment.cshtml等）は
   バックエンドAPIの動作確認（curlでの手動確認）のみ行い、ブラウザ上での実際の操作確認はまだ行っていない
   （2026-12-17時点、Claude Code実行環境でブラウザ操作ツールが使えなかったため）。

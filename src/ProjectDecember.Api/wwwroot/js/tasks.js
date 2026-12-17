@@ -1,10 +1,9 @@
 // === このファイルについて ===
 // タスク一覧画面（Pages/Tasks.cshtml）専用のロジック。本アプリのメイン画面を動かすスクリプト。
-// タスクの作成・一覧表示・編集・削除・完了切替、およびログアウト・アカウント削除の処理を行う。
+// タスクの作成・一覧表示・編集・削除・完了切替、およびアカウント削除の処理を行う
+// （ログアウトは2026-12-17、ユーザー指示により共通ヘッダー側(js/header.js)に移動した）。
 
 const errorMessageEl = document.getElementById("error-message");
-const tasksCurrentUsernameEl = document.getElementById("tasks-current-username");
-const logoutButton = document.getElementById("logout-button");
 const taskCreateForm = document.getElementById("task-create-form");
 const taskTitleInput = document.getElementById("task-title");
 const taskListEl = document.getElementById("task-list");
@@ -799,8 +798,7 @@ calendarNextButton.addEventListener("click", () => {
  * ログイン状態を確認する。
  * 未ログインの場合はログイン画面にリダイレクトする
  * （このページは本来ログイン必須だが、直接URLを叩かれた場合の保険として行う）。
- * 役割バッジ等の表示自体はヘッダー共通スクリプト（js/header.js）が担当するが、
- * ログアウトボタンの隣の「◯◯さん」表示はこのページ固有の見た目のためここで行う。
+ * ユーザー名・役割バッジ等の表示自体はヘッダー共通スクリプト（js/header.js）が担当する。
  */
 async function requireLogin() {
     const result = await api.me();
@@ -809,8 +807,6 @@ async function requireLogin() {
         window.location.href = "/login";
         return;
     }
-
-    tasksCurrentUsernameEl.textContent = `${result.data.username}さん`;
 }
 
 // タスク新規作成フォームのタイトル欄も、表示幅上限（全角15文字相当）を超える入力を切り詰める。
@@ -947,12 +943,6 @@ taskCreateForm.addEventListener("submit", async (event) => {
     } else {
         showError("タスクの作成に失敗しました");
     }
-});
-
-// ログアウトボタンの処理。
-logoutButton.addEventListener("click", async () => {
-    await api.logout();
-    window.location.href = "/login";
 });
 
 // 「アカウント削除」ボタンを押したら確認モーダルを表示する。

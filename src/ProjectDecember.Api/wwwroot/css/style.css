@@ -92,32 +92,9 @@ form button:hover {
     font-size: 14px;
 }
 
-/* タスク一覧画面 */
-.tasks-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 16px;
-}
-
-.tasks-current-username {
-    font-size: 14px;
-    color: #555;
-}
-
-.tasks-header-buttons {
-    display: flex;
-    gap: 8px;
-}
-
-.tasks-header button {
-    padding: 6px 12px;
-    border: 1px solid #ccc;
-    border-radius: 4px;
-    background: white;
-    color: #1a1a1a;
-    cursor: pointer;
-}
+/* タスク一覧画面
+   「◯◯さん」表示・ログアウトボタン用の.tasks-header系クラスは、2026-12-17、ユーザー指示により
+   不要になったため削除した（ログアウトボタンは共通ヘッダー側に移動。.header-logout-button参照）。 */
 
 /* アカウント削除など、取り消せない操作であることを示す危険色のボタン */
 .danger-button {
@@ -650,6 +627,22 @@ form button:hover {
 
 .role-badge-admin {
     background-color: #d4a017;
+}
+
+/* ヘッダー内のログアウトボタン（2026-12-17、ユーザー指示によりTasks.cshtml側から移動）。
+   ヘッダー背景が濃い色（.app-header参照）なので、白文字に半透明の枠線をつけて見やすくする。 */
+.header-logout-button {
+    padding: 4px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 4px;
+    background: transparent;
+    color: white;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.header-logout-button:hover {
+    background-color: rgba(255, 255, 255, 0.15);
 }
 
 .header-nav {
@@ -1351,4 +1344,185 @@ form button:hover {
     padding: 6px 10px;
     background-color: #fdecea;
     border-radius: 4px;
+}
+
+/* 社内設備・備品管理画面（Pages/Equipment.cshtml）用のスタイル
+   （2026-12-17、ユーザー指示により追加）。 */
+.equipment-section {
+    margin-top: 16px;
+}
+
+.equipment-section-description {
+    font-size: 13px;
+    color: #666;
+    margin-top: 2px;
+    margin-bottom: 10px;
+}
+
+.equipment-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.equipment-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.equipment-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.equipment-name {
+    font-size: 15px;
+}
+
+.equipment-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: #999;
+}
+
+/* 状態バッジ（未使用/使用中/故障中/修理中/廃棄予定）。色の考え方はタスクの優先度バッジ
+   （.task-priority-badge）と同じで、注意が必要な状態ほど目立つ色にする。
+   管理者には状態変更セレクト（.equipment-status-select、下記参照）を同じ色分けで表示し、
+   このバッジ自体は非表示にする（2026-12-17、ユーザー指示により変更。セレクトが既に
+   現在の状態を示しているため、バッジを並べて出すと同じ情報の重複表示になるため）。
+   一般ユーザー（セレクトを操作できない閲覧専用の立場）にはこのバッジのみを表示する。 */
+.equipment-status-badge {
+    display: inline-block;
+    font-size: 11px;
+    border-radius: 10px;
+    padding: 2px 8px;
+}
+
+/* display:inline-blockのままだとhidden属性より優先されてしまうため、明示的に上書きする
+   （2026-12-17、管理者向けにバッジを隠す処理を追加した際に対応。CLAUDE.md記載の過去の
+   不具合パターンと同じ原因を事前に防ぐためのルール）。 */
+.equipment-status-badge[hidden] {
+    display: none;
+}
+
+.equipment-status-badge.is-equipment-status-in-use {
+    color: #2d6a4f;
+    background-color: #e6f2ec;
+}
+
+/* 未使用（2026-12-17、ユーザー指示により追加）。使用中(緑)・故障系(赤橙)と区別しやすいよう、
+   「特に問題はないが今は使われていない」という中立的な印象の青系にした。 */
+.equipment-status-badge.is-equipment-status-unused {
+    color: #2563a0;
+    background-color: #e8f1fa;
+}
+
+.equipment-status-badge.is-equipment-status-broken {
+    color: #c0392b;
+    background-color: #fdecea;
+}
+
+.equipment-status-badge.is-equipment-status-under-repair {
+    color: #b36b00;
+    background-color: #fff3e0;
+}
+
+.equipment-status-badge.is-equipment-status-scheduled-for-disposal {
+    color: #666;
+    background-color: #eee;
+}
+
+.equipment-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.equipment-borrow-button,
+.equipment-return-button,
+.equipment-delete-button {
+    padding: 6px 12px;
+    border: 1px solid #2d6a4f;
+    border-radius: 4px;
+    background: white;
+    color: #2d6a4f;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.equipment-delete-button {
+    border-color: #c0392b;
+    color: #c0392b;
+}
+
+.equipment-status-select {
+    padding: 4px 6px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 13px;
+}
+
+/* 管理者向けの状態変更セレクトを、選択中の状態に応じて色分けする（2026-12-17、ユーザー指示により追加）。
+   管理者にはこのセレクト自体に「状態バッジ」の役割も持たせ、状態バッジ(.equipment-status-badge)は
+   非表示にする（同じ情報を2か所に重複表示しないため。js/equipment.jsのbuildEquipmentElement参照）。
+   色の組み合わせは.equipment-status-badgeの各状態と揃えている。 */
+.equipment-status-select.is-equipment-status-in-use {
+    color: #2d6a4f;
+    background-color: #e6f2ec;
+    border-color: #2d6a4f;
+}
+
+.equipment-status-select.is-equipment-status-unused {
+    color: #2563a0;
+    background-color: #e8f1fa;
+    border-color: #2563a0;
+}
+
+.equipment-status-select.is-equipment-status-broken {
+    color: #c0392b;
+    background-color: #fdecea;
+    border-color: #c0392b;
+}
+
+.equipment-status-select.is-equipment-status-under-repair {
+    color: #b36b00;
+    background-color: #fff3e0;
+    border-color: #b36b00;
+}
+
+.equipment-status-select.is-equipment-status-scheduled-for-disposal {
+    color: #666;
+    background-color: #eee;
+    border-color: #999;
+}
+
+.equipment-empty-message {
+    font-size: 13px;
+    color: #999;
+}
+
+/* 備品登録フォームの「共用設備/個人貸与備品」ラジオボタン（2026-12-17、ユーザー指示により
+   チェックボックスから変更。排他的な2択はラジオボタンの方が「どちらかを能動的に選んだ」
+   ことが画面上で分かりやすいため）。 */
+.equipment-type-radio-row {
+    align-items: center;
+    gap: 20px;
+}
+
+.equipment-type-radio-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    /* .task-create-row（display: flex）内のテキストが匿名flexアイテム扱いになり、
+       横幅が狭いと折り返されてしまう対策（.task-recurring-toggle-labelと同じ理由）。 */
+    white-space: nowrap;
 }

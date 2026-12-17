@@ -1,0 +1,97 @@
+@* このファイルについて: URL "/equipment" の社内設備・備品管理画面。
+   2026-12-17、ユーザー指示により追加。備品を「共用設備（冷蔵庫・電子レンジ等、レンタルの概念なし）」
+   「個人貸与備品（サブモニター・袖机・パソコン等、誰かが仮の所有者として使う＝レンタルの概念あり）」の
+   2種類に分けて表示する。
+   閲覧はログイン中の全ユーザーが可能。備品の追加・削除・状態編集は管理者のみ可能
+   （js/equipment.js側で、ログイン中ユーザーの役割を見て管理者専用UIの表示/非表示を切り替える）。
+   個人貸与備品の「借りる/返却する」操作は、ログイン中のユーザー自身が行える。 *@
+@page "/equipment"
+@using ProjectDecember.Api.Services
+@inject StaticFileVersionProvider StaticVersion
+@{
+    ViewData["Title"] = "社内設備・備品管理 - project_december";
+}
+
+<div class="card card-wide">
+    <h2>社内設備・備品管理</h2>
+    <p id="equipment-error-message" class="error-message" hidden></p>
+
+    <!-- 備品の新規登録フォーム。管理者のみ表示する（普段はhidden、js/equipment.js側で
+         ログイン中ユーザーが管理者だと分かった時点で表示する）。 -->
+    <form id="equipment-create-form" class="task-create-form form-panel" hidden>
+        <div class="task-create-row">
+            <input type="text" id="equipment-name-input" placeholder="備品名（必須）" required maxlength="100">
+            <input type="text" id="equipment-location-input" placeholder="設置場所（任意、例: 3階 会議室A）" maxlength="100">
+        </div>
+        <!-- 共用設備か個人貸与備品かは、人間（登録する管理者）が備品の性質を見て判断するものなので、
+             チェックボックスの有無ではなく、2択のどちらかを明示的に選んでもらうラジオボタンにする
+             （2026-12-17、ユーザー指示により変更。以前はチェックボックス1個で「チェックなし＝共用設備」
+             という形にしていたが、「チェックを入れ忘れた」のか「意図して共用設備にした」のかが
+             見分けにくく、どちらかを能動的に選んだことが画面上で分かりにくかったため）。 -->
+        <div class="task-create-row equipment-type-radio-row">
+            <label class="equipment-type-radio-label">
+                <input type="radio" name="equipment-type" id="equipment-type-shared-radio" value="shared" checked>
+                共用設備（冷蔵庫・電子レンジなど）
+            </label>
+            <label class="equipment-type-radio-label">
+                <input type="radio" name="equipment-type" id="equipment-type-rentable-radio" value="rentable">
+                個人貸与備品（サブモニター・袖机・パソコンなど）
+            </label>
+        </div>
+        <button type="submit">備品を追加</button>
+    </form>
+
+    <!-- 共用設備の一覧（レンタルの概念なし）。 -->
+    <section class="equipment-section form-panel">
+        <h3 class="calendar-section-title">共用設備</h3>
+        <p class="equipment-section-description">冷蔵庫・電子レンジなど、みんなで共有して使う設備です。</p>
+        <ul id="equipment-shared-list" class="equipment-list"></ul>
+        <p id="equipment-shared-empty" class="equipment-empty-message" hidden>登録されている共用設備はありません。</p>
+    </section>
+
+    <!-- 個人貸与備品の一覧（レンタルの概念あり）。 -->
+    <section class="equipment-section form-panel">
+        <h3 class="calendar-section-title">個人貸与備品</h3>
+        <p class="equipment-section-description">サブモニター・袖机・パソコンなど、誰かが仮の所有者として使う備品です。</p>
+        <ul id="equipment-rentable-list" class="equipment-list"></ul>
+        <p id="equipment-rentable-empty" class="equipment-empty-message" hidden>登録されている個人貸与備品はありません。</p>
+    </section>
+</div>
+
+<!-- 備品1件分の表示テンプレート。共用設備・個人貸与備品の両方の一覧で共用する
+     （js/equipment.jsのbuildEquipmentElementが、IsRentableを見て「借りる/返却する」ボタンの
+     表示・非表示を切り替える）。 -->
+<template id="equipment-item-template">
+    <li class="equipment-item">
+        <div class="equipment-body">
+            <span class="equipment-name"></span>
+            <div class="equipment-meta-row">
+                <!-- 状態バッジ（使用中/故障中/修理中/廃棄予定）。is-equipment-status-〇〇クラスで色分けする。 -->
+                <span class="equipment-status-badge"></span>
+                <span class="equipment-location"></span>
+                <!-- 個人貸与備品のときだけ表示する、現在の貸与者。 -->
+                <span class="equipment-borrower"></span>
+            </div>
+        </div>
+        <div class="equipment-actions">
+            <!-- 個人貸与備品のときだけ表示する「借りる/返却する」ボタン。 -->
+            <button type="button" class="equipment-borrow-button" hidden>借りる</button>
+            <button type="button" class="equipment-return-button" hidden>返却する</button>
+            <!-- 管理者のみ表示する、状態変更セレクトと削除ボタン。 -->
+            <select class="equipment-status-select" hidden>
+                <option value="Unused">未使用</option>
+                <option value="InUse">使用中</option>
+                <option value="Broken">故障中</option>
+                <option value="UnderRepair">修理中</option>
+                <option value="ScheduledForDisposal">廃棄予定</option>
+            </select>
+            <button type="button" class="equipment-delete-button" hidden>削除</button>
+        </div>
+    </li>
+</template>
+
+@section Scripts {
+    <script src="/js/api.js?v=@StaticVersion.GetVersion("js/api.js")"></script>
+    <script src="/js/header.js?v=@StaticVersion.GetVersion("js/header.js")"></script>
+    <script src="/js/equipment.js?v=@StaticVersion.GetVersion("js/equipment.js")"></script>
+}
