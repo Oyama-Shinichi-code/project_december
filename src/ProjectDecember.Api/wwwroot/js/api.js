@@ -62,16 +62,35 @@ const api = {
 
     // ログイン中ユーザー自身のタスク一覧を取得する。TasksController.ListTasks に対応。
     // categoryId を指定すると、そのカテゴリーのタスクだけに絞り込める（未指定なら全件）。
-    listTasks: (categoryId) =>
-        apiRequest(categoryId ? `/api/tasks?category_id=${categoryId}` : "/api/tasks", "GET"),
+    // priority（"High"/"Medium"/"Low"）を指定すると、その優先度のタスクだけに絞り込める
+    // （2026-12-17、ユーザー指示により追加）。
+    // search を指定すると、タイトル・詳細のどちらかに検索語を含むタスクだけに絞り込める
+    // （2026-12-17、ユーザー指示によりキーワード検索機能を追加）。
+    listTasks: (categoryId, priority, search) => {
+        const params = new URLSearchParams();
+        if (categoryId) {
+            params.set("category_id", categoryId);
+        }
+        if (priority) {
+            params.set("priority", priority);
+        }
+        if (search) {
+            params.set("search", search);
+        }
+        const query = params.toString();
+        return apiRequest(query ? `/api/tasks?${query}` : "/api/tasks", "GET");
+    },
 
     // タスクを新規作成する。TasksController.CreateTask に対応。
-    createTask: (title, description, dueDate, categoryId) =>
+    // priority は "High"/"Medium"/"Low" の文字列（2026-12-17、ユーザー指示により追加。
+    // 省略するとサーバー側モデルのデフォルト「Medium」になる）。
+    createTask: (title, description, dueDate, categoryId, priority) =>
         apiRequest("/api/tasks", "POST", {
             title: title,
             description: description || null,
             due_date: dueDate || null,
             category_id: categoryId || null,
+            priority: priority || undefined,
         }),
 
     // タスクを部分更新する（fieldsに渡したキーだけが更新される）。TasksController.UpdateTask に対応。

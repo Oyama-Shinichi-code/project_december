@@ -26,6 +26,12 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 {
     options.JsonSerializerOptions.PropertyNamingPolicy = SnakeCaseNamingPolicy.Instance;
     options.JsonSerializerOptions.DictionaryKeyPolicy = SnakeCaseNamingPolicy.Instance;
+    // 注意: TaskPriorityを文字列でJSONに出したいが、ここでJsonStringEnumConverterを
+    // グローバルに登録すると、既存のUserRole（一般メンバー/管理者の権限区分。数値のまま
+    // やり取りする前提でAdminTests等が書かれている）まで巻き込んで文字列化されてしまい、
+    // 既存のテストを壊してしまう（2026-12-17、優先度機能追加時に実際に発生し判明）。
+    // そのため、ここでは何もせず、TaskPriority専用のJsonConverter属性を
+    // DTOs/TaskDtos.cs側の各Priorityプロパティに個別に付ける方式にした。
 });
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();

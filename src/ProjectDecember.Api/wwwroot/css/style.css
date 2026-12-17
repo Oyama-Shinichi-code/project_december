@@ -126,14 +126,24 @@ form button:hover {
 }
 
 /*
+ タスク作成フォーム・一覧/カレンダー区画・アカウント削除区画を、枠線付きの別パネルとして
+ 視覚的に分離するための共通クラス（2026-12-17、ユーザー指示により追加）。
+*/
+.form-panel {
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 20px;
+}
+
+/*
  アカウント削除ボタンを置くエリア。普段の操作（ログアウト等）と誤って混同・誤操作
  しないよう、他の操作から離して画面の最下部に独立させ、中央寄せで目立たせすぎない
- 控えめな見た目にする（2026-12-16、ユーザー指示により配置変更）。
+ 控えめな見た目にする（2026-12-16、ユーザー指示により配置変更。
+ 2026-12-17、枠線は共通の.form-panelに統一したためborder-topは廃止）。
 */
 .danger-zone {
     margin-top: 32px;
-    padding-top: 16px;
-    border-top: 1px solid #eee;
     text-align: center;
 }
 
@@ -211,18 +221,31 @@ form button:hover {
 
 /* タイトル・詳細は読みやすさを優先し、文字サイズ・余白を大きめにする
    （記入欄が小さく読みづらいという指摘への対応、2026-12-16）。 */
-.task-create-row-main input[type="text"] {
+.task-create-row-main input[type="text"],
+.task-create-row-main textarea {
     min-width: 160px;
     padding: 12px 14px;
     font-size: 16px;
     border: 1px solid #ccc;
     border-radius: 4px;
+    font-family: inherit;
+}
+
+/* 詳細欄（textarea）は複数行入力できるが、親の.task-create-row-mainが横並びのため、
+   縦方向のみ手動で広げられるようにする（横方向は伸縮させない）。 */
+#task-description {
+    resize: vertical;
 }
 
 /* タイトル:詳細 の入力欄の横幅を4:6の比率にする（以前は1:1だったが、詳細の方を
    広く使いたいという指摘への対応、2026-12-16）。 */
 #task-title {
     flex: 4;
+    /* 親の.task-create-rowがデフォルトでalign-items: stretchのため、
+       隣の詳細欄（textarea）が複数行で高くなると、このinputも一緒に縦に伸びてしまう。
+       1文字分の高さで固定するため、自身の高さだけは伸ばさないようにする
+       （2026-12-16、詳細欄をtextarea化したことに伴う指摘への対応）。 */
+    align-self: flex-start;
 }
 
 #task-description {
@@ -248,20 +271,72 @@ form button:hover {
     cursor: pointer;
 }
 
-/* カテゴリーによる絞り込みドロップダウン */
+/* 一覧/カレンダーの表示切り替えボタン（2026-12-17、カレンダー表示対応に伴い追加）。
+   選択中の表示は.is-activeで塗りつぶして分かるようにする（完了ボタンと同じ考え方）。 */
+.view-toggle {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.view-toggle-button {
+    padding: 6px 14px;
+    border: 1px solid #2d6a4f;
+    border-radius: 4px;
+    background: white;
+    color: #2d6a4f;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.view-toggle-button.is-active {
+    background-color: #2d6a4f;
+    color: white;
+}
+
+/* カテゴリー・優先度・キーワードによる絞り込みのエリア全体。 */
 .task-filter {
     display: flex;
     align-items: center;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 8px 16px;
     margin-bottom: 16px;
     font-size: 14px;
     color: #555;
 }
 
-.task-filter select {
+/* ラベルと入力欄（select/input）の1組。display: flexにすることで、.task-filterの
+   flex-wrapで折り返すときもラベルと入力欄がセットのまま改行され、ラベルだけが
+   前の行に取り残されて入力欄が次の行に落ちる、ということがなくなる
+   （2026-12-17、ユーザー指示により追加）。 */
+.task-filter-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    /* ラベル文字自体が折り返されて縦に長くなるのを防ぐ（特にキーワード検索の入力欄は
+       幅が広いため、ラベルとの間で折り返されやすい）。 */
+    white-space: nowrap;
+}
+
+/* キーワード検索の項目だけ、余った横幅いっぱいに広がるようにする（input側のflex: 1を
+   効かせるには、親である.task-filter-item自体も伸び縮みできる必要があるため）。 */
+.task-filter-item-grow {
+    flex: 1;
+    min-width: 200px;
+}
+
+.task-filter select,
+.task-filter input[type="text"] {
     padding: 6px 8px;
     border: 1px solid #ccc;
     border-radius: 4px;
+}
+
+/* キーワード検索欄（2026-12-17、ユーザー指示により追加）。他の絞り込みより入力したい
+   内容が長くなりやすいため、カテゴリー・優先度のセレクトより少し広めにしておく。 */
+.task-filter input#search-filter-input {
+    min-width: 160px;
+    flex: 1;
 }
 
 /* 期限とカテゴリーを同じ行に並べるための行（表示モード・編集モード共通の考え方）。
@@ -294,6 +369,36 @@ form button:hover {
     display: none;
 }
 
+/* タスク一覧・カレンダー詳細モーダル共通の優先度バッジ（2026-12-17、ユーザー指示により追加）。
+   色は「高＝赤系（目立たせる）、中＝橙系、低＝灰系（控えめ）」という一般的な配色慣習に合わせた。
+   具体的なクラス付与はtasks.js側のPRIORITY_BADGE_CLASSESで行う。 */
+.task-priority-badge {
+    display: inline-block;
+    font-size: 11px;
+    border-radius: 10px;
+    padding: 2px 8px;
+    width: fit-content;
+}
+
+.task-priority-badge:empty {
+    display: none;
+}
+
+.task-priority-badge.is-priority-high {
+    color: #c0392b;
+    background-color: #fdecea;
+}
+
+.task-priority-badge.is-priority-medium {
+    color: #b36b00;
+    background-color: #fff3e0;
+}
+
+.task-priority-badge.is-priority-low {
+    color: #666;
+    background-color: #eee;
+}
+
 .task-list {
     list-style: none;
     margin: 0;
@@ -308,11 +413,15 @@ form button:hover {
     border-bottom: 1px solid #eee;
 }
 
-/* 完了/未完了を切り替える「完了」ボタン。
-   未完了時は控えめな見た目、完了済み（is-active）のときは緑色で塗りつぶして一目で分かるようにする。 */
+/* 完了/未完了を切り替えるボタン。
+   未完了時は控えめな見た目、完了済み（is-active）のときは緑色で塗りつぶして一目で分かるようにする。
+   ラベルが「完了にする」/「完了済み」で文字数が異なっても見た目の大きさが揃うよう、
+   幅を固定して文字数に関わらず同じ幅で並ぶようにする
+   （2026-12-16、文字数によってボタンの横幅が変わって見た目が揃わないという指摘への対応）。 */
 .task-done-button {
     flex-shrink: 0;
-    padding: 6px 12px;
+    width: 80px;
+    padding: 6px 0;
     border: 1px solid #2d6a4f;
     border-radius: 4px;
     background: white;
@@ -342,9 +451,18 @@ form button:hover {
     color: #999;
 }
 
+/* 詳細欄の折り返しは、JS側で文字数（表示幅）を数えて<br>を挿入する方式をやめ、
+   white-space: pre-wrap でユーザー入力の改行だけ保持しつつ、残りはブラウザに
+   要素の実際の幅に応じて自動折り返しさせる方式にした（2026-12-17、ユーザー指示により変更。
+   以前は一覧表示の幅を基準にした固定文字数で折り返していたため、カレンダー詳細モーダルのように
+   幅が異なる場所で表示すると、その場所の実際の幅とズレて意図しない位置で改行されてしまっていた）。
+   overflow-wrapは、半角スペースを含まない長い文字列（URLなど）でも要素の幅を超えないよう
+   途中で折り返すための指定。 */
 .task-description {
     font-size: 13px;
     color: #666;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 .task-due-date {
@@ -366,11 +484,17 @@ form button:hover {
     display: none;
 }
 
-.task-edit-form input {
+.task-edit-form input,
+.task-edit-form textarea {
     padding: 6px;
     border: 1px solid #ccc;
     border-radius: 4px;
     font-size: 13px;
+    font-family: inherit;
+}
+
+.task-edit-description {
+    resize: vertical;
 }
 
 .task-edit-buttons {
@@ -473,6 +597,9 @@ form button:hover {
 
 /* ===== 管理者用メンバー一覧画面 ===== */
 
+/* .card（通常480px）より広いレイアウトが必要な画面向けの修飾クラス。
+   管理者用メンバー一覧画面向けに定義したが、2026-12-17、Tasks.cshtmlのカテゴリー・優先度の
+   絞り込みドロップダウンが横並びで収まりきらなかったため、そちらでも流用している。 */
 .card-wide {
     max-width: 720px;
 }
@@ -497,6 +624,188 @@ form button:hover {
     cursor: pointer;
     font-size: 13px;
     color: #2d6a4f;
+}
+
+/* === カレンダー表示（2026-12-17、ユーザー指示により一覧表示に追加） === */
+
+/* 期限未設定タスクの専用一覧。カレンダー上には表示する場所がないため、
+   見落とされないようカレンダー本体より上に独立したセクションとして置く。 */
+.calendar-no-due-section {
+    margin-bottom: 16px;
+}
+
+.calendar-section-title {
+    font-size: 14px;
+    color: #555;
+    margin: 0 0 8px 0;
+}
+
+/* 前月・次月ボタンと「〇〇年〇月」の表示をまとめたヘッダー行。 */
+.calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 8px;
+}
+
+.calendar-header button {
+    padding: 6px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background: white;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.calendar-month-label {
+    font-size: 16px;
+    font-weight: bold;
+    min-width: 120px;
+    text-align: center;
+}
+
+/* 曜日ヘッダー7列＋日付セルを同じCSS Gridに並べる（曜日ヘッダーもgrid-template-columnsで揃える）。 */
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 1px;
+    background-color: #e5e5e5;
+    border: 1px solid #e5e5e5;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.calendar-weekday-header {
+    background-color: #f5f5f5;
+    text-align: center;
+    padding: 6px 4px;
+    font-size: 12px;
+    font-weight: bold;
+    color: #555;
+}
+
+/* 日曜・土曜は一目で分かるよう色を変える（一般的なカレンダーの慣習に合わせる）。 */
+.calendar-weekday-header.is-sunday {
+    color: #c0392b;
+}
+
+.calendar-weekday-header.is-saturday {
+    color: #2d6a4f;
+}
+
+/* 日付セル。表示中の月に属さない前後月分の空白セルは.is-paddingで区別する
+   （日付は出さず、グリッドの形だけ揃えるための空セル）。 */
+.calendar-day-cell {
+    background-color: white;
+    min-height: 90px;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow: hidden;
+}
+
+.calendar-day-cell.is-padding {
+    background-color: #fafafa;
+}
+
+/* 日付番号と「＋」ボタンを同じ行に並べる（2026-12-17、ユーザー指示によりカレンダーから
+   直接タスクを追加できるようにした際に追加。日付番号を左、ボタンを右に寄せる）。 */
+.calendar-day-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.calendar-day-number {
+    font-size: 12px;
+    color: #777;
+}
+
+/* 日付セルの「＋」ボタン。普段は目立たせすぎず、ホバー時だけ少し強調する。 */
+.calendar-add-task-button {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    line-height: 1;
+    padding: 0;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    background: white;
+    color: #2d6a4f;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.calendar-add-task-button:hover {
+    background-color: #e3f1ea;
+    border-color: #2d6a4f;
+}
+
+/* 今日の日付は目立たせる。 */
+.calendar-day-cell.is-today .calendar-day-number {
+    font-weight: bold;
+    color: #2d6a4f;
+}
+
+/* 日付セルの中に並べる、タスク1件分の小さな表示。詳細な編集はできず、
+   クリックすると完了/未完了だけ切り替えられる簡易表示にしている
+   （一覧表示側の編集・削除は、一覧表示に切り替えてもらう想定）。 */
+.calendar-task-item {
+    font-size: 11px;
+    padding: 2px 5px;
+    border-radius: 3px;
+    border-left: 3px solid transparent;
+    background-color: #e3f1ea;
+    color: #1a1a1a;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 優先度は、タイトル表示を圧迫しないよう左側のボーダー色だけで示す
+   （2026-12-17、ユーザー指示により追加。色の意味は.task-priority-badgeと揃えている）。 */
+.calendar-task-item.is-priority-high {
+    border-left-color: #c0392b;
+}
+
+.calendar-task-item.is-priority-medium {
+    border-left-color: #e08f00;
+}
+
+.calendar-task-item.is-priority-low {
+    border-left-color: #999;
+}
+
+.calendar-task-item.is-done {
+    background-color: #f0f0f0;
+    color: #999;
+    text-decoration: line-through;
+}
+
+.calendar-task-category-badge {
+    font-size: 10px;
+    color: #2d6a4f;
+    margin-left: 4px;
+}
+
+.calendar-task-item.is-done .calendar-task-category-badge {
+    color: #999;
+}
+
+/* カレンダー上のタスクをクリックしたときに出す詳細モーダル（2026-12-17、ユーザー指示により追加）。
+   中身は一覧表示と同じ.task-item要素をそのまま差し込むため、専用のスタイルは不要
+   （.task-item側の既存スタイルがそのまま効く）。modal-box内でも読みやすいよう、
+   左右の余白だけ打ち消しておく（.task-itemは本来<ul class="task-list">の内側を想定しており、
+   そちらにはpaddingがないため、ここでは特に追加調整は不要）。 */
+
+/* このモーダルだけ、他のモーダル（.modal-box共通のmax-width: 400px）より100px広くする
+   （2026-12-17、ユーザー指示により追加。一覧表示と同じ内容をすべて詰め込んでいて
+   他のモーダル（削除確認・新規作成）より手狭に感じられるため）。 */
+#calendar-task-modal .modal-box {
+    max-width: 500px;
 }
 
 /* ===== プロフィール（スキルシート）画面 ===== */
