@@ -21,6 +21,20 @@ const searchFilterInput = document.getElementById("search-filter-input");
 // 優先度（高/中/低）まわりの要素（2026-12-17、ユーザー指示により追加）。
 const taskPrioritySelect = document.getElementById("task-priority-select");
 
+// 繰り返しタスクまわりの要素（2026-12-17、ユーザー指示により追加）。
+// チェックボックスON/OFFで.task-recurring-panelの表示を切り替え、間隔(毎日/毎週/毎月)に
+// 応じて曜日チェックボックス欄・日付指定欄の表示も切り替える（RecurringTasksController参照）。
+const taskRecurringCheckbox = document.getElementById("task-recurring-checkbox");
+const taskRecurringPanel = document.getElementById("task-recurring-panel");
+const taskRecurringTypeSelect = document.getElementById("task-recurring-type-select");
+const taskRecurringWeekdayField = document.getElementById("task-recurring-weekday-field");
+const taskRecurringWeekdayCheckboxes = document.querySelectorAll(".task-recurring-weekday-checkbox");
+const taskRecurringDayOfMonthField = document.getElementById("task-recurring-day-of-month-field");
+const taskRecurringDayOfMonthInput = document.getElementById("task-recurring-day-of-month-input");
+const taskRecurringStartDateInput = document.getElementById("task-recurring-start-date-input");
+const taskRecurringEndDateInput = document.getElementById("task-recurring-end-date-input");
+const taskDueDateInput = document.getElementById("task-due-date");
+
 // 優先度の値（サーバーとやり取りするJSON上の値"High"/"Medium"/"Low"）と、
 // 画面表示用の日本語ラベル・色分け用CSSクラスの対応表。一覧・カレンダー・編集フォームなど
 // 複数箇所で同じ対応関係を使うため、ここに1箇所だけ定義する。
@@ -807,7 +821,85 @@ taskTitleInput.addEventListener("input", () => {
     }
 });
 
+// 繰り返しタスクのチェックボックスON/OFFで、.task-recurring-panelの表示・非表示を切り替える。
+// ONのときは通常の期限入力欄(#task-due-date)は使わないため、誤って両方入力されることが
+// ないようdisabled状態にしておく（繰り返しタスクでは開始日〜終了日の範囲で複数の期限日の
+// タスクをまとめて作るため、単一の期限入力とは意味が競合する）。
+taskRecurringCheckbox.addEventListener("change", () => {
+    taskRecurringPanel.hidden = !taskRecurringCheckbox.checked;
+    taskDueDateInput.disabled = taskRecurringCheckbox.checked;
+    if (taskRecurringCheckbox.checked) {
+        taskDueDateInput.value = "";
+    }
+});
+
+// 間隔（毎日/毎週/毎月）の選択に応じて、曜日チェックボックス欄・日付指定欄の表示を切り替える。
+taskRecurringTypeSelect.addEventListener("change", () => {
+    taskRecurringWeekdayField.hidden = taskRecurringTypeSelect.value !== "Weekly";
+    taskRecurringDayOfMonthField.hidden = taskRecurringTypeSelect.value !== "Monthly";
+});
+
+/**
+ * 繰り返しタスクの詳細設定(間隔・曜日/日付・開始日・終了日)をAPIに送る形に組み立てる。
+ * 入力不備があれば { ok: false } を返し、呼び出し元でエラー表示してもらう。
+ */
+function buildRecurringTaskFields(title, description, categoryId, priority) {
+    const recurrenceType = taskRecurringTypeSelect.value;
+    const startDate = taskRecurringStartDateInput.value;
+    const endDate = taskRecurringEndDateInput.value;
+
+    if (!startDate || !endDate) {
+        return { ok: false, message: "開始日・終了日は必須です" };
+    }
+
+    const fields = {
+        title: title,
+        description: description || null,
+        category_id: categoryId || null,
+        priority: priority || undefined,
+        recurrence_type: recurrenceType,
+        start_date: startDate,
+        end_date: endDate,
+    };
+
+    if (recurrenceType === "Weekly") {
+        const checkedDays = Array.from(taskRecurringWeekdayCheckboxes)
+            .filter((checkbox) => checkbox.checked)
+            .map((checkbox) => Number(checkbox.value));
+        if (checkedDays.length === 0) {
+            return { ok: false, message: "繰り返す曜日を1つ以上選んでください" };
+        }
+        fields.days_of_week = checkedDays;
+    } else if (recurrenceType === "Monthly") {
+        if (!taskRecurringDayOfMonthInput.value) {
+            return { ok: false, message: "繰り返す日付を指定してください" };
+        }
+        fields.day_of_month = Number(taskRecurringDayOfMonthInput.value);
+    }
+
+    return { ok: true, fields: fields };
+}
+
+// 繰り返しタスクのフォーム各項目を初期状態に戻す（taskCreateForm.reset()は動的に
+// 表示/非表示を切り替えているパネルまでは面倒を見てくれないため、別途まとめて行う）。
+function resetRecurringTaskFields() {
+    taskRecurringCheckbox.checked = false;
+    taskRecurringPanel.hidden = true;
+    taskDueDateInput.disabled = false;
+    taskRecurringTypeSelect.value = "Daily";
+    taskRecurringWeekdayField.hidden = true;
+    taskRecurringDayOfMonthField.hidden = true;
+    taskRecurringWeekdayCheckboxes.forEach((checkbox) => {
+        checkbox.checked = false;
+    });
+    taskRecurringDayOfMonthInput.value = "";
+    taskRecurringStartDateInput.value = "";
+    taskRecurringEndDateInput.value = "";
+}
+
 // タスク新規作成フォームの送信処理。
+// 繰り返しタスクのチェックボックスがONのときは、通常のタスク作成ではなく
+// 繰り返しタスクの作成（間隔・期間に応じて複数のタスクを一括生成）を行う。
 taskCreateForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
@@ -823,18 +915,34 @@ taskCreateForm.addEventListener("submit", async (event) => {
     }
     const categoryId = categoryResult.categoryId;
 
-    const result = await api.createTask(
-        titleInput.value,
-        descriptionInput.value,
-        dueDateInput.value,
-        categoryId,
-        taskPrioritySelect.value
-    );
+    let result;
+    if (taskRecurringCheckbox.checked) {
+        const fieldsResult = buildRecurringTaskFields(
+            titleInput.value,
+            descriptionInput.value,
+            categoryId,
+            taskPrioritySelect.value
+        );
+        if (!fieldsResult.ok) {
+            showError(fieldsResult.message);
+            return;
+        }
+        result = await api.createRecurringTask(fieldsResult.fields);
+    } else {
+        result = await api.createTask(
+            titleInput.value,
+            descriptionInput.value,
+            dueDateInput.value,
+            categoryId,
+            taskPrioritySelect.value
+        );
+    }
 
     if (result.ok) {
         // 作成に成功したらフォームを空にして、一覧を再読み込みする。
         taskCreateForm.reset();
         taskNewCategoryNameInput.hidden = true;
+        resetRecurringTaskFields();
         await loadTasks();
     } else {
         showError("タスクの作成に失敗しました");

@@ -286,6 +286,56 @@ namespace ProjectDecember.Api.Migrations
                     b.ToTable("ProfileWorkHistories");
                 });
 
+            modelBuilder.Entity("ProjectDecember.Api.Models.RecurringTask", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CategoryId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("DayOfMonth")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("DaysOfWeek")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("RecurrenceType")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("RecurringTasks");
+                });
+
             modelBuilder.Entity("ProjectDecember.Api.Models.Task", b =>
                 {
                     b.Property<int>("Id")
@@ -294,6 +344,9 @@ namespace ProjectDecember.Api.Migrations
 
                     b.Property<int?>("CategoryId")
                         .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
@@ -310,6 +363,9 @@ namespace ProjectDecember.Api.Migrations
                     b.Property<int>("Priority")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("RecurringTaskId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -324,6 +380,8 @@ namespace ProjectDecember.Api.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CategoryId");
+
+                    b.HasIndex("RecurringTaskId");
 
                     b.HasIndex("UserId");
 
@@ -437,12 +495,35 @@ namespace ProjectDecember.Api.Migrations
                     b.Navigation("Profile");
                 });
 
+            modelBuilder.Entity("ProjectDecember.Api.Models.RecurringTask", b =>
+                {
+                    b.HasOne("ProjectDecember.Api.Models.Category", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("ProjectDecember.Api.Models.User", "Owner")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Owner");
+                });
+
             modelBuilder.Entity("ProjectDecember.Api.Models.Task", b =>
                 {
                     b.HasOne("ProjectDecember.Api.Models.Category", "Category")
                         .WithMany("Tasks")
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("ProjectDecember.Api.Models.RecurringTask", "RecurringTaskTemplate")
+                        .WithMany("Tasks")
+                        .HasForeignKey("RecurringTaskId")
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.HasOne("ProjectDecember.Api.Models.User", "Owner")
                         .WithMany("Tasks")
@@ -453,6 +534,8 @@ namespace ProjectDecember.Api.Migrations
                     b.Navigation("Category");
 
                     b.Navigation("Owner");
+
+                    b.Navigation("RecurringTaskTemplate");
                 });
 
             modelBuilder.Entity("ProjectDecember.Api.Models.Category", b =>
@@ -471,6 +554,11 @@ namespace ProjectDecember.Api.Migrations
                     b.Navigation("Skills");
 
                     b.Navigation("WorkHistories");
+                });
+
+            modelBuilder.Entity("ProjectDecember.Api.Models.RecurringTask", b =>
+                {
+                    b.Navigation("Tasks");
                 });
 
             modelBuilder.Entity("ProjectDecember.Api.Models.User", b =>

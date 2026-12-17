@@ -261,6 +261,81 @@ form button:hover {
     border-radius: 4px;
 }
 
+/* 繰り返しタスクのON/OFFチェックボックス行（2026-12-17、ユーザー指示により追加）。 */
+.task-recurring-toggle-row {
+    align-items: center;
+}
+
+.task-recurring-toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    /* display: flexの子にしたテキスト部分は、匿名のflexアイテムとして扱われ、
+       デフォルトのmin-width: autoにより横幅が狭いと折り返されてしまう
+       （「繰り返しタスクにする」が3行に改行される不具合の原因。2026-12-17、
+       ユーザー指摘により修正）。white-space: nowrapで折り返さないようにする。 */
+    white-space: nowrap;
+}
+
+/* 繰り返しタスクの詳細設定パネル。form-panel（枠線付き）を流用しつつ、
+   中の各項目（間隔・曜日・日付・開始日・終了日）を横並びにする。 */
+.task-recurring-panel {
+    align-items: flex-end;
+    padding: 12px;
+}
+
+/* .task-recurring-panelは.task-create-row（display: flex）を継承しているため、
+   hidden属性だけではflexが優先されて表示されたままになってしまう。
+   必ずこのルールでhidden属性を優先させる
+   （タスク編集フォーム・アカウント削除確認モーダルで過去に同じ原因のバグが
+   発生しているため、CLAUDE.mdのルールに従い明示的に記載する）。 */
+.task-recurring-panel[hidden] {
+    display: none;
+}
+
+.task-recurring-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 14px;
+}
+
+/* 毎週/毎月のときだけ出す曜日・日付指定欄も、.task-recurring-field自体がdisplay: flexのため
+   同じくhidden属性を明示的に優先させる必要がある。 */
+.task-recurring-field[hidden] {
+    display: none;
+}
+
+/* 曜日チェックボックス群だけは縦に並べず横一列にする。 */
+.task-recurring-weekday-checkboxes {
+    display: flex;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.task-recurring-weekday-checkboxes label {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    white-space: nowrap;
+}
+
+.task-recurring-field select,
+.task-recurring-field input[type="date"],
+.task-recurring-field input[type="number"] {
+    padding: 6px 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+/* 必須項目であることを示す赤いアスタリスク（繰り返しタスクの開始日・終了日・
+   曜日・日付指定で使用。2026-12-17、ユーザー指示により追加）。 */
+.required-asterisk {
+    color: #d00000;
+    margin-left: 2px;
+}
+
 .task-create-form button {
     align-self: flex-start;
     padding: 8px 16px;
@@ -1073,4 +1148,207 @@ form button:hover {
 /* 学歴・職歴タブで「学歴」表と「職歴」表の間に余白を入れる見出し。 */
 .profile-section-spacer {
     margin-top: 24px;
+}
+
+/* ===== タスク統計画面（2026-12-17、ユーザー指示により追加） ===== */
+
+.stats-card {
+    /* .profile-cardと同じ考え方で、グラフを並べても窮屈にならないよう横幅を広げる。 */
+    max-width: 900px;
+}
+
+/* 合計・完了・未完了数を並べる3つのタイル。 */
+.stats-summary-row {
+    display: flex;
+    gap: 16px;
+    margin: 16px 0 24px;
+    flex-wrap: wrap;
+}
+
+.stats-summary-tile {
+    flex: 1;
+    min-width: 120px;
+    background-color: #f7f7f7;
+    border-radius: 8px;
+    padding: 16px;
+    text-align: center;
+}
+
+.stats-summary-value {
+    display: block;
+    font-size: 28px;
+    font-weight: bold;
+    color: #2d6a4f;
+}
+
+.stats-summary-label {
+    display: block;
+    margin-top: 4px;
+    font-size: 13px;
+    color: #666;
+}
+
+.stats-section {
+    margin-bottom: 28px;
+}
+
+.stats-section-title {
+    font-size: 15px;
+    margin-bottom: 12px;
+    border-left: 4px solid #2d6a4f;
+    padding-left: 8px;
+}
+
+/* 優先度別内訳の横棒グラフ。 */
+.stats-bar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.stats-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.stats-bar-label {
+    width: 32px;
+    font-size: 13px;
+    color: #555;
+}
+
+/* 締め切り状況の棒グラフは「3日以内」「1週間以内」等、優先度（高/中/低）より
+   ラベルの文字数が多いため、幅を広めにする（2026-12-17、ユーザー指示により追加）。 */
+.stats-bar-label-wide {
+    width: 64px;
+}
+
+.stats-bar-track {
+    flex: 1;
+    height: 16px;
+    background-color: #eee;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.stats-bar-fill {
+    height: 100%;
+    border-radius: 8px;
+    /* 幅が変わる様子が分かるよう、軽くアニメーションさせる。 */
+    transition: width 0.3s ease;
+}
+
+/* 色の意味はタスク一覧の優先度バッジ（.is-priority-high等）と揃えている。 */
+.stats-bar-fill.is-priority-high {
+    background-color: #c0392b;
+}
+
+.stats-bar-fill.is-priority-medium {
+    background-color: #e08f00;
+}
+
+.stats-bar-fill.is-priority-low {
+    background-color: #999;
+}
+
+/* 締め切り状況の棒グラフの色分け（2026-12-17、ユーザー指示により追加）。
+   緊急度が高いほど赤に近い色、低いほど落ち着いた色にする。 */
+.stats-bar-fill.is-deadline-overdue {
+    background-color: #c0392b;
+}
+
+.stats-bar-fill.is-deadline-today {
+    background-color: #e08f00;
+}
+
+.stats-bar-fill.is-deadline-within-3-days {
+    background-color: #e8c547;
+}
+
+.stats-bar-fill.is-deadline-within-week {
+    background-color: #4a90d9;
+}
+
+.stats-bar-fill.is-deadline-later {
+    background-color: #999;
+}
+
+.stats-bar-value {
+    width: 48px;
+    text-align: right;
+    font-size: 13px;
+    color: #555;
+}
+
+/* 週ごとの完了数の縦棒グラフ。 */
+.stats-weekly-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    height: 160px;
+}
+
+.stats-weekly-column {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+}
+
+/* 棒の土台となるエリア。高さいっぱいを使い、この中で.stats-weekly-barの高さ(%)を決める。 */
+.stats-weekly-bar-area {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.stats-weekly-bar {
+    width: 60%;
+    min-height: 2px;
+    background-color: #2d6a4f;
+    border-radius: 4px 4px 0 0;
+    transition: height 0.3s ease;
+}
+
+.stats-weekly-count {
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: bold;
+    color: #333;
+}
+
+.stats-weekly-label {
+    font-size: 11px;
+    color: #888;
+}
+
+/* 期限超過・本日期限のタスク名一覧（2026-12-17、ユーザー指示により追加）。 */
+.stats-deadline-list-section {
+    margin-top: 16px;
+}
+
+.stats-deadline-list-title {
+    font-size: 13px;
+    color: #c0392b;
+    margin-bottom: 6px;
+}
+
+.stats-deadline-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.stats-deadline-list-item {
+    font-size: 13px;
+    padding: 6px 10px;
+    background-color: #fdecea;
+    border-radius: 4px;
 }

@@ -90,4 +90,9 @@ public class TaskResponse
     // （2026-12-17、ユーザー指示により追加。JsonConverterの理由はTaskCreateRequest.Priority参照）。
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public TaskPriority Priority { get; set; }
+
+    // このタスクが繰り返しタスクから自動生成されたものかどうかを、フロント側が
+    // 一覧表示で「繰り返し」バッジを出すかどうかの判定に使う（2026-12-17、
+    // ユーザー指示により繰り返しタスク機能を追加した際に追加。Models/Task.cs参照）。
+    public int? RecurringTaskId { get; set; }
 }

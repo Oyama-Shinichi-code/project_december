@@ -216,7 +216,70 @@ dotnet test ProjectDecember.sln
 
 ---
 
+## タスク統計機能（`tests_dotnet/ProjectDecember.Api.Tests/StatsTests.cs`）
+
+ベースURL: `/api/stats`
+
+2026-12-17、新しいページ「タスク統計」（URL `/stats`）向けに追加した。ログイン中ユーザー自身の
+タスクについて、合計/完了/未完了数、優先度別内訳、直近8週間の「週ごとの完了数」を集計して返す
+（`GET /api/stats/summary`）。
+
+| テスト名 | 確認している仕様 |
+|---|---|
+| `GetSummary_RequiresLogin` | 未ログイン状態で統計を取得しようとすると401エラーになる。 |
+| `GetSummary_ReturnsTotalsAndPriorityBreakdown` | 合計/完了/未完了数と、優先度（高/中/低）ごとの内訳が正しく集計される。 |
+| `GetSummary_WeeklyCompletions_HasEightWeeksAndCountsTodaysCompletion` | `weekly_completions`は常に8週間分（当該週を含む）返り、今日完了にしたタスクは「今週」の件数にカウントされる。 |
+| `GetSummary_UndoingCompletion_RemovesItFromWeeklyCount` | 完了にしたタスクを未完了に戻すと（`CompletedAt`がnullに戻るため）、週ごとの完了数・`completed_tasks`からも除外される。 |
+| `GetSummary_OnlyIncludesOwnTasks` | 他ユーザーのタスクは統計に混ざらない（アクセス制御の確認）。 |
+| `GetSummary_DeadlineBreakdown_ClassifiesTasksByDaysUntilDue` | 未完了タスクが、期限までの日数に応じて「超過/本日/3日以内/1週間以内/それ以降」の5段階に正しく分類される（2026-12-17、締め切り状況の集計機能を追加）。期限未設定のタスクは「それ以降」に含まれる。 |
+| `GetSummary_DeadlineBreakdown_OverdueAndTodayListsIncludeTaskTitles` | 「超過」「本日」の2区分だけは、件数に加えて具体的なタスク名（`overdue_tasks`/`today_tasks`）も一覧として返る。 |
+| `GetSummary_DeadlineBreakdown_ExcludesCompletedTasks` | 完了済みタスクは、期限が過ぎていても締め切り状況の集計対象外になる。 |
+
+### このコードから分かる仕様（補足）
+- 「完了にした日」は`Task.CompletedAt`（完了にした瞬間の日時）を基準にする。`UpdatedAt`はタイトル編集
+  等でも更新されてしまうため使っていない（`UpdateTask`で`is_done`がfalse→trueに変わった瞬間だけ
+  `CompletedAt`をセットし、true→falseに戻すとnullに戻す）。
+- 週は日曜始まり（本アプリのカレンダー表示の曜日並びに合わせている）。UTCの日付を基準に週を区切る。
+- データが無い週も0件として必ず8週間分返す（グラフ描画時に週が歯抜けにならないようにするため）。
+- 優先度別内訳は完了・未完了を問わず、ログイン中ユーザーの全タスクが対象。
+- 締め切り状況（`deadline_breakdown`）は未完了タスクのみが対象。期限までの日数が「0日未満=超過」
+  「0日=本日」「1〜3日=3日以内」「4〜7日=1週間以内」「8日以上、または期限未設定=それ以降」。
+
+---
+
+## 繰り返しタスク機能（`tests_dotnet/ProjectDecember.Api.Tests/RecurringTasksTests.cs`）
+
+ベースURL: `/api/recurring-tasks`
+
+2026-12-17、ユーザー指示により追加。毎日/毎週（曜日指定）/毎月（日付指定）の間隔で、
+「開始日〜終了日」（両方必須）の期間内に該当する日付のタスクを一括生成する機能。
+作成した繰り返し設定（`RecurringTask`）自体は別テーブルで管理し、生成された各タスクは
+通常のタスクと全く同じ操作（完了切替・編集・削除、`TasksController`）が個別にできる。
+
+| テスト名 | 確認している仕様 |
+|---|---|
+| `CreateRecurringTask_RequiresLogin` | 未ログイン状態で作成しようとすると401エラーになる。 |
+| `CreateDailyRecurringTask_GeneratesOneTaskPerDay` | 毎日(`Daily`)は、開始日〜終了日の日数分だけタスクが生成される。 |
+| `CreateWeeklyRecurringTask_GeneratesOnlyMatchingWeekdays` | 毎週(`Weekly`)は、`days_of_week`で指定した曜日に該当する日だけタスクが生成される。 |
+| `CreateMonthlyRecurringTask_GeneratesOnlyMatchingDayOfMonth` | 毎月(`Monthly`)は、`day_of_month`で指定した日付の月だけ生成され、その日付が存在しない月（例: 31日指定で2月）はスキップされる。 |
+| `CreateRecurringTask_EndDateBeforeStartDate_Fails` | 終了日が開始日より前だと422エラーになる。 |
+| `CreateWeeklyRecurringTask_WithoutDaysOfWeek_Fails` | 毎週を選んだのに曜日を1つも指定しないと422エラーになる（必須項目）。 |
+| `DeleteRecurringTask_CascadeDeletesGeneratedTasks` | 繰り返し設定を削除すると、そこから生成された個々のタスクもまとめて削除される（カスケード削除）。 |
+| `ListRecurringTasks_OnlyReturnsOwnEntries` | 他ユーザーが作成した繰り返し設定は一覧に出てこない（アクセス制御の確認）。 |
+
+### このコードから分かる仕様（補足）
+- 開始日・終了日は両方必須。「無期限の繰り返し」は対象外とし、必ず「ある期間」を指定する設計にしている。
+- 該当日付の計算は`Services/RecurrenceDateCalculator.cs`が担当し、`days_of_week`は
+  `System.DayOfWeek`の数値（0=日曜〜6=土曜）の配列で指定する。
+- 生成された各タスクは`RecurringTaskId`で元の繰り返し設定を辿れる（`TaskResponse.recurring_task_id`）。
+- 繰り返し設定の削除は、生成済みタスクの完了/未完了を問わず全てカスケード削除する（個別に残す運用は想定していない）。
+
+---
+
 ## 未カバーの観点（今後追加検討）
 - タスクのタイトルが空文字・16文字以上の場合の挙動（バリデーションエラーになるはずだが、現時点でテスト未作成）。
 - パスワードが8文字未満での新規登録時の挙動確認。
 - 同時に複数のタスクを作成した際の並び順（作成日時の降順）の確認。
+- 繰り返しタスクのフロント側UI（Pages/Tasks.cshtml、wwwroot/js/tasks.jsの新規作成フォーム部分）は
+  バックエンドAPIの動作確認（curlでの手動確認）のみ行い、ブラウザ上での実際の操作確認はまだ行っていない
+  （2026-12-17時点、Claude Code実行環境でブラウザ操作ツールが使えなかったため）。

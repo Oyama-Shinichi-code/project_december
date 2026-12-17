@@ -39,7 +39,7 @@
                  半角のみなら30文字まで入力可）より小さくならないよう、半角のみの場合の
                  文字数（30）を設定している。真の判定（表示幅ベース）はtasks.js側のinputイベントで
                  リアルタイムに行う（2026-12-16、全角=2/半角=1の表示幅基準に変更）。 -->
-            <input type="text" id="task-title" name="title" placeholder="タスクのタイトル" required maxlength="30">
+            <input type="text" id="task-title" name="title" placeholder="タスクのタイトル（必須）" required maxlength="30">
             <!-- 詳細は複数行入力したいケースがあるため、改行可能なtextareaにしている
                  （2026-12-16、ユーザー指示によりinputから変更。表示側（一覧・カレンダー詳細モーダル
                  共通）の折り返しは、2026-12-17以降は固定文字数ではなくCSS（style.cssの
@@ -68,6 +68,64 @@
             <!-- 「新しいカテゴリーを作成」を選んだときだけ表示する、カテゴリー名の入力欄。 -->
             <input type="text" id="task-new-category-name" placeholder="新しいカテゴリー名" maxlength="50" hidden>
         </div>
+
+        <!-- 繰り返しタスクのON/OFF切り替え（2026-12-17、ユーザー指示により追加）。
+             チェックを入れると下の.task-recurring-panelが表示され、期限(task-due-date)の
+             代わりに「間隔」「開始日」「終了日」を指定してもらう形になる
+             （繰り返しタスクは複数の期限日のタスクをまとめて作るため、通常の期限入力欄とは
+             同時に使わない。チェック時はtasks.js側で#task-due-dateをdisabledにする）。 -->
+        <div class="task-create-row task-recurring-toggle-row">
+            <label class="task-recurring-toggle-label">
+                <input type="checkbox" id="task-recurring-checkbox">
+                繰り返しタスクにする
+            </label>
+        </div>
+
+        <!-- 繰り返しタスクの詳細設定。普段はhiddenで隠しておき、上のチェックボックスがONのときだけ表示する。
+             開始日・終了日は必須項目であることが一目で分かるよう、ラベルに赤いアスタリスクを付ける
+             （ユーザー指示により、「ある期間」を必ず指定してもらう設計にしたため）。 -->
+        <div id="task-recurring-panel" class="task-create-row task-recurring-panel form-panel" hidden>
+            <div class="task-recurring-field">
+                <label for="task-recurring-type-select">間隔</label>
+                <select id="task-recurring-type-select">
+                    <option value="Daily">毎日</option>
+                    <option value="Weekly">毎週（曜日指定）</option>
+                    <option value="Monthly">毎月（日付指定）</option>
+                </select>
+            </div>
+
+            <!-- 毎週(Weekly)を選んだときだけ表示する曜日チェックボックス群。複数選択できる。 -->
+            <div id="task-recurring-weekday-field" class="task-recurring-field" hidden>
+                <label>曜日<span class="required-asterisk">*</span></label>
+                <div class="task-recurring-weekday-checkboxes">
+                    <label><input type="checkbox" class="task-recurring-weekday-checkbox" value="0">日</label>
+                    <label><input type="checkbox" class="task-recurring-weekday-checkbox" value="1">月</label>
+                    <label><input type="checkbox" class="task-recurring-weekday-checkbox" value="2">火</label>
+                    <label><input type="checkbox" class="task-recurring-weekday-checkbox" value="3">水</label>
+                    <label><input type="checkbox" class="task-recurring-weekday-checkbox" value="4">木</label>
+                    <label><input type="checkbox" class="task-recurring-weekday-checkbox" value="5">金</label>
+                    <label><input type="checkbox" class="task-recurring-weekday-checkbox" value="6">土</label>
+                </div>
+            </div>
+
+            <!-- 毎月(Monthly)を選んだときだけ表示する日付指定。その日付が存在しない月
+                 (例: 31日指定で2月)はスキップされる(サーバー側RecurrenceDateCalculator参照)。 -->
+            <div id="task-recurring-day-of-month-field" class="task-recurring-field" hidden>
+                <label for="task-recurring-day-of-month-input">日付<span class="required-asterisk">*</span></label>
+                <input type="number" id="task-recurring-day-of-month-input" min="1" max="31" placeholder="例: 25">
+            </div>
+
+            <div class="task-recurring-field">
+                <label for="task-recurring-start-date-input">開始日<span class="required-asterisk">*</span></label>
+                <input type="date" id="task-recurring-start-date-input">
+            </div>
+
+            <div class="task-recurring-field">
+                <label for="task-recurring-end-date-input">終了日<span class="required-asterisk">*</span></label>
+                <input type="date" id="task-recurring-end-date-input">
+            </div>
+        </div>
+
         <button type="submit">追加</button>
     </form>
 
@@ -213,7 +271,7 @@
 
         <form id="calendar-create-task-form" class="task-create-form">
             <div class="task-create-row task-create-row-main">
-                <input type="text" id="calendar-create-task-title" placeholder="タスクのタイトル" required maxlength="30">
+                <input type="text" id="calendar-create-task-title" placeholder="タスクのタイトル（必須）" required maxlength="30">
                 <textarea id="calendar-create-task-description" placeholder="詳細（任意）" rows="2"></textarea>
             </div>
             <div class="task-create-row task-create-row-meta">

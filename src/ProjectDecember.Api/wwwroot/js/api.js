@@ -123,4 +123,15 @@ const api = {
 
     // ログイン中ユーザー自身のプロフィールを更新する（全項目まとめて上書き）。ProfileController.UpdateMyProfile に対応。
     updateProfile: (profile) => apiRequest("/api/profile", "PUT", profile),
+
+    // タスク統計（合計/完了/未完了数、優先度別内訳、週ごとの完了数）を取得する。
+    // StatsController.GetSummary に対応（2026-12-17、ユーザー指示により追加）。
+    getStatsSummary: () => apiRequest("/api/stats/summary", "GET"),
+
+    // 新しい繰り返しタスクを作成する（毎日/毎週/毎月の間隔・期間を指定し、
+    // 該当する日付の数だけ通常のタスクが一括生成される）。
+    // RecurringTasksController.CreateRecurringTask に対応（2026-12-17、ユーザー指示により追加）。
+    // daysOfWeek（毎週のときのみ必須）は 0=日曜〜6=土曜 の数値の配列。
+    // dayOfMonth（毎月のときのみ必須）は1〜31の日付。
+    createRecurringTask: (fields) => apiRequest("/api/recurring-tasks", "POST", fields),
 };
