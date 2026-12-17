@@ -779,3 +779,249 @@ form button:hover {
 #calendar-task-modal .modal-box {
     max-width: 500px;
 }
+
+/* ===== プロフィール（スキルシート）画面 ===== */
+
+.profile-card {
+    max-width: 900px;
+}
+
+.profile-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.profile-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.profile-updated-at {
+    font-size: 12px;
+    color: #888;
+}
+
+.profile-edit-button,
+.profile-save-button,
+.profile-cancel-button {
+    border: none;
+    border-radius: 4px;
+    padding: 6px 14px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.profile-edit-button,
+.profile-save-button {
+    background-color: #2d6a4f;
+    color: white;
+}
+
+.profile-cancel-button {
+    background-color: #e5e5e5;
+    color: #333;
+}
+
+.save-message {
+    color: #2d6a4f;
+    font-size: 13px;
+}
+
+/* ---- タブ ---- */
+
+.profile-tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid #e5e5e5;
+    margin: 16px 0;
+    flex-wrap: wrap;
+}
+
+.profile-tab-button {
+    border: none;
+    background: none;
+    padding: 8px 14px;
+    font-size: 14px;
+    cursor: pointer;
+    color: #666;
+    border-bottom: 2px solid transparent;
+}
+
+.profile-tab-button.is-active {
+    color: #2d6a4f;
+    border-bottom-color: #2d6a4f;
+    font-weight: bold;
+}
+
+/* 非アクティブなタブの中身は表示しない。hidden属性と同じ理由でdisplay指定を明示する。 */
+.profile-tab-panel {
+    display: none;
+}
+
+.profile-tab-panel.is-active {
+    display: block;
+}
+
+.profile-tab-description {
+    font-size: 13px;
+    color: #888;
+    margin-bottom: 12px;
+}
+
+/* ---- 基本情報・自己PR等（単純な項目一覧） ---- */
+
+.profile-field-list {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    row-gap: 12px;
+    column-gap: 16px;
+}
+
+.profile-field {
+    display: contents;
+}
+
+.profile-field dt {
+    font-size: 13px;
+    color: #666;
+    align-self: center;
+}
+
+.profile-field-view {
+    align-self: center;
+}
+
+.profile-field-wide dt {
+    align-self: start;
+    padding-top: 6px;
+}
+
+.profile-field-edit input,
+.profile-field-edit textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+/* hidden属性が付いた要素は、他のdisplay指定より優先して必ず非表示にする（CLAUDE.md参照）。 */
+.profile-field-view[hidden],
+.profile-field-edit[hidden],
+.profile-field-view-cell[hidden],
+.profile-field-edit-cell[hidden],
+.profile-list-edit-only[hidden],
+.profile-add-row-button[hidden],
+.profile-add-skill-button[hidden] {
+    display: none;
+}
+
+/* ---- スキルタブ ---- */
+
+.profile-skill-category {
+    margin-bottom: 20px;
+}
+
+.profile-skill-category-title {
+    font-size: 15px;
+    margin-bottom: 8px;
+    border-left: 4px solid #2d6a4f;
+    padding-left: 8px;
+}
+
+.profile-skill-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.profile-skill-option {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    background-color: #f7f7f7;
+    border-radius: 4px;
+    padding: 4px 10px;
+}
+
+.profile-skill-custom-list {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.profile-skill-custom-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.profile-skill-custom-name {
+    flex: 1;
+    max-width: 240px;
+    padding: 4px 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+.profile-add-skill-button,
+.profile-add-row-button {
+    margin-top: 8px;
+    border: 1px dashed #2d6a4f;
+    background: none;
+    color: #2d6a4f;
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+/* ---- 資格・作業経歴タブ（テーブル形式） ---- */
+
+.profile-list-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+}
+
+.profile-list-table th,
+.profile-list-table td {
+    text-align: left;
+    padding: 6px 10px;
+    border-bottom: 1px solid #e5e5e5;
+    font-size: 13px;
+    vertical-align: top;
+}
+
+.profile-list-table input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 4px 6px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 13px;
+}
+
+.profile-period-cell input {
+    width: auto;
+}
+
+.profile-remove-row-button {
+    border: none;
+    background: none;
+    color: #b3261e;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+/* 学歴・職歴タブで「学歴」表と「職歴」表の間に余白を入れる見出し。 */
+.profile-section-spacer {
+    margin-top: 24px;
+}

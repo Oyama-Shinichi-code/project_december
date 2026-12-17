@@ -152,6 +152,45 @@ dotnet test ProjectDecember.sln
 
 ---
 
+## プロフィール（スキルシート）機能（`tests_dotnet/ProjectDecember.Api.Tests/ProfileTests.cs`）
+
+ベースURL: `/api/profile`
+
+2026-12-16、旧来Excelで管理していた「スキルシート」をこのアプリで扱えるようにするため追加した。
+ログイン中ユーザー自身のプロフィール（基本情報・自己PR・スキル・資格・作業経歴）を取得・更新できる。
+1ユーザーにつき1件のみ持ち、スキル・資格・作業経歴は件数が可変のため別テーブルで管理している
+（詳細はModels/Profile.cs, ProfileSkill.cs, ProfileCertification.cs, ProfileWorkHistory.cs参照）。
+更新APIは部分更新ではなく「全項目まとめて上書き」方式（スキル等は一旦全削除して作り直す）。
+
+2026-12-17、学歴（入学・卒業等の年月＋学校名＋区分）・職歴（会社単位の入退社履歴）を
+複数件登録できる「学歴・職歴」タブを追加した（`ProfileEducation`, `ProfileEmployment`）。
+いずれも案件単位の実績を記録する既存の「作業経歴」（`ProfileWorkHistory`）とは別管理。
+同日、学歴に「学部・学科」（`ProfileEducation.Department`、任意項目）を追加した。
+また、基本情報に「最寄駅までの時間（分）」（`Profile.MinutesFromNearestStation`、任意項目）を追加した。
+さらに、運転免許の有無（`Profile.HasDrivingLicense`、真偽値）・車の所持/通勤利用可否
+（`Profile.CarOwnershipStatus`、"なし"/"所持（通勤利用可）"/"所持（通勤利用不可）"の固定選択肢）を追加した。
+
+| テスト名 | 確認している仕様 |
+|---|---|
+| `GetProfile_RequiresLogin` | 未ログイン状態でプロフィールを取得（`GET /api/profile`）しようとすると401エラーになる。 |
+| `GetProfile_BeforeAnySave_ReturnsEmptyProfile` | 一度も保存していないユーザーでも、全項目が空のプロフィールが200で返る（DBにはまだレコードが無い状態）。 |
+| `UpdateProfile_ThenGet_ReturnsSavedValues` | 基本情報・スキル・資格・作業経歴を保存（`PUT /api/profile`）すると、取得結果に反映される。生年月日から年齢が計算されて返る。 |
+| `UpdateProfile_Twice_ReplacesSkillsEntirely` | 2回目の更新では、1回目に登録したスキルが残らず完全に置き換わる（「全件まとめて上書き」方式の検証）。 |
+| `Profile_IsIsolatedPerUser` | 他人が保存したプロフィールの内容が見えない（ユーザーごとに独立している）。 |
+
+`UpdateProfile_ThenGet_ReturnsSavedValues`では、学歴（`educations`）・職歴（`employments`）を
+含めて保存すると、学校名・会社名・区分（入学/卒業、入社/退社）が取得結果に反映されることも確認している。
+
+### このコードから分かる仕様（補足）
+- プロフィールはUserIdを主キーとして共有する1:1の関係（`Profile.UserId`がEF Core上の主キー兼外部キー）。
+- スキルは固定マスタ項目（環境/開発言語/DB/ツール/その他/言語、`wwwroot/js/profile.js`の`PROFILE_SKILL_CATEGORIES`参照）を
+  チェックボックスで選ぶ方式と、マスタに無い技術を自由入力する方式を両方サポートする。DB上はどちらも同じ`ProfileSkill`テーブルに保存される。
+- `ProfileController.UpdateMyProfile`の引数名を`request`にすると、`ProfileUpdateRequest.Request`プロパティ
+  （JSON上は`request`キー）とASP.NET Coreのモデルバインダーが混同し、正しくバインドできない不具合が実機確認で見つかったため、
+  引数名は`body`にしている（詳細はdocs/CLAUDE_MISTAKES.md参照）。
+
+---
+
 ## 未カバーの観点（今後追加検討）
 - タスクのタイトルが空文字・16文字以上の場合の挙動（バリデーションエラーになるはずだが、現時点でテスト未作成）。
 - パスワードが8文字未満での新規登録時の挙動確認。

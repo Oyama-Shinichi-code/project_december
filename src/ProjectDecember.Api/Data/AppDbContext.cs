@@ -31,6 +31,16 @@ public class AppDbContext : DbContext
     // Categoriesテーブルへのアクセス窓口。
     public DbSet<Category> Categories => Set<Category>();
 
+    // Profiles（スキルシート本体）テーブルへのアクセス窓口。
+    public DbSet<Profile> Profiles => Set<Profile>();
+
+    // プロフィールに紐づくスキル・資格・作業経歴・学歴・職歴（いずれも1プロフィールに対して複数件）。
+    public DbSet<ProfileSkill> ProfileSkills => Set<ProfileSkill>();
+    public DbSet<ProfileCertification> ProfileCertifications => Set<ProfileCertification>();
+    public DbSet<ProfileWorkHistory> ProfileWorkHistories => Set<ProfileWorkHistory>();
+    public DbSet<ProfileEducation> ProfileEducations => Set<ProfileEducation>();
+    public DbSet<ProfileEmployment> ProfileEmployments => Set<ProfileEmployment>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // ユーザー名は重複登録を防ぐため一意制約を付ける（検索も多いため自動的にインデックスも張られる）。
@@ -73,5 +83,48 @@ public class AppDbContext : DbContext
         // カテゴリーによる絞り込み検索が頻繁に発生するためインデックスを張る。
         modelBuilder.Entity<Models.Task>()
             .HasIndex(t => t.CategoryId);
+
+        // User:Profile = 1:1 の関係。Profile.UserIdを主キーとして共有することで1:1を表現している。
+        // ユーザーを削除するとプロフィールも自動的にカスケード削除される。
+        modelBuilder.Entity<Profile>()
+            .HasOne(p => p.Owner)
+            .WithOne(u => u.Profile)
+            .HasForeignKey<Profile>(p => p.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Profile:ProfileSkill = 1:多。プロフィールを削除すると紐づくスキルも自動的に削除される。
+        modelBuilder.Entity<ProfileSkill>()
+            .HasOne(s => s.Profile)
+            .WithMany(p => p.Skills)
+            .HasForeignKey(s => s.ProfileId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Profile:ProfileCertification = 1:多。プロフィールを削除すると紐づく資格も自動的に削除される。
+        modelBuilder.Entity<ProfileCertification>()
+            .HasOne(c => c.Profile)
+            .WithMany(p => p.Certifications)
+            .HasForeignKey(c => c.ProfileId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Profile:ProfileWorkHistory = 1:多。プロフィールを削除すると紐づく作業経歴も自動的に削除される。
+        modelBuilder.Entity<ProfileWorkHistory>()
+            .HasOne(w => w.Profile)
+            .WithMany(p => p.WorkHistories)
+            .HasForeignKey(w => w.ProfileId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Profile:ProfileEducation = 1:多。プロフィールを削除すると紐づく学歴も自動的に削除される。
+        modelBuilder.Entity<ProfileEducation>()
+            .HasOne(e => e.Profile)
+            .WithMany(p => p.Educations)
+            .HasForeignKey(e => e.ProfileId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Profile:ProfileEmployment = 1:多。プロフィールを削除すると紐づく職歴も自動的に削除される。
+        modelBuilder.Entity<ProfileEmployment>()
+            .HasOne(e => e.Profile)
+            .WithMany(p => p.Employments)
+            .HasForeignKey(e => e.ProfileId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

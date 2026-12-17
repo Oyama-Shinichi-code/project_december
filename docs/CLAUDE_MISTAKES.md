@@ -287,6 +287,66 @@ IIFEで包む、またはES Modules化してファイルごとのスコープを
 
 ---
 
+## 12. ASP.NET Coreのコントローラー引数名がDTOのプロパティ名と衝突し、モデルバインドが壊れる
+
+**何が起きたか**
+プロフィール（スキルシート）更新API（`PUT /api/profile`）に、`ProfileUpdateRequest`型の
+JSONボディを送ると、実際には値が入っているフィールド（`full_name`等）まで
+「JSON値を文字列に変換できない」という趣旨の400エラーが返ってきた。
+
+**原因**
+コントローラーのアクションメソッドを
+`UpdateMyProfile([FromBody] ProfileUpdateRequest request)`という形で書いていたが、
+`ProfileUpdateRequest`自体に`Request`というプロパティ（本人希望記入欄。JSON上は
+`SnakeCaseNamingPolicy`により`request`キーになる）が存在していた。
+引数名`request`とプロパティ名（JSON上のキー）`request`が同じ文字列になったことで、
+ASP.NET Coreのモデルバインダーが混同し、リクエストボディ全体を正しく
+`ProfileUpdateRequest`型にバインドできなくなっていた。
+
+**対策・今後の指示例**
+引数名を`request`から`body`にリネームして解消した
+（`ProfileController.UpdateMyProfile([FromBody] ProfileUpdateRequest body)`）。
+今後、`[FromBody]`で受け取るDTOにそのクラス名と紛らわしいプロパティ（特に"Request"
+"Response"のような一般的すぎる単語）がある場合、アクションメソッドの引数名を
+そのプロパティ名と同じ文字列にしないよう注意する。
+
+> 「コントローラーのアクションメソッドで`[FromBody]`の引数名を決めるときは、
+> そのDTOクラスが持つプロパティ名（特にJSON変換後のsnake_caseキー名）と
+> 同じ文字列にならないか確認して。怪しい場合は`body`のような汎用的な名前にして」
+
+---
+
+## 13. 動的に追加した行に、既存の編集モード用hidden切り替えが反映されない
+
+**何が起きたか**
+プロフィール画面（`/profile`）で「編集する」を押した状態で、資格タブ・作業経歴タブの
+「＋ 追加」ボタンを押すと新しい行自体は追加されるが、追加された行の入力欄が
+`hidden`のままで一切編集できなかった（表示専用のセルだけが見えている状態）。
+
+**原因**
+`profile.js`の`applyEditingVisibility()`は、画面全体の`.profile-field-edit-cell`等の
+要素に対して現在の編集状態(`isEditing`)を一括反映する関数だが、これは
+「編集する」ボタン押下時にしか呼ばれていなかった。一方、`addCertificationRow`/
+`addWorkHistoryRow`は`<template>`から新しい行を複製するだけで、複製直後の
+要素は`<template>`に書かれた初期状態の`hidden`属性（表示モード用）のままになる。
+そのため、編集モード中に行を追加しても、その行だけ表示モードの見た目のまま
+取り残されていた。
+
+**対策・今後の指示例**
+`addCertificationRow`/`addWorkHistoryRow`の末尾で、行をDOMに追加した直後に
+`applyEditingVisibility()`を呼ぶようにし、新しい行にも現在の編集状態を
+反映させるようにした。
+今後、`<template>`から複製した要素をDOMに動的追加する機能（行の追加等）を
+実装する際は、「追加した直後の要素が、現在の画面状態（編集中かどうか等）に
+正しく追従しているか」を必ず確認する。追加直後は`<template>`に書いた
+初期状態のままになることを忘れないこと。
+
+> 「`<template>`から複製して動的に追加する要素（行の追加ボタン等）を実装するときは、
+> 追加した直後にその要素だけ画面の現在の状態（編集モードかどうか等）から
+> 取り残されていないか確認して。可能なら既存の状態反映関数を使い回して」
+
+---
+
 ## 今後の運用
 
 - **このファイルは、ユーザーがClaude Codeへの指示を書く際に先回りで注意点を伝えるための資料。**

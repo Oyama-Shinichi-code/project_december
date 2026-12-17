@@ -1,0 +1,344 @@
+@* === このファイルについて ===
+   URL "/profile" のプロフィール（スキルシート）画面。
+   旧来Excelで管理していたスキルシートをWeb上で見やすく登録・編集できるようにしたページ。
+   タブ（基本情報／自己PR・希望／スキル／資格／学歴・職歴／作業経歴）で項目を分割して表示し、
+   普段は読み取り専用の「表示モード」、「編集する」ボタンを押すと「編集モード」に切り替わる
+   （画面の作り込みはjs/profile.js側で行う。このファイルはHTMLの骨組みとテンプレートのみ）。 *@
+@page "/profile"
+@using ProjectDecember.Api.Services
+@inject StaticFileVersionProvider StaticVersion
+@{
+    ViewData["Title"] = "プロフィール - project_december";
+}
+
+<div class="card card-wide profile-card">
+    <div class="profile-header">
+        <h2>プロフィール</h2>
+        <div class="profile-header-actions">
+            <span id="profile-updated-at" class="profile-updated-at"></span>
+            <button type="button" id="profile-edit-button" class="profile-edit-button">編集する</button>
+            <button type="button" id="profile-save-button" class="profile-save-button" hidden>保存する</button>
+            <button type="button" id="profile-cancel-button" class="profile-cancel-button" hidden>キャンセル</button>
+        </div>
+    </div>
+    <p id="profile-error-message" class="error-message" hidden></p>
+    <p id="profile-save-message" class="save-message" hidden></p>
+
+    <!-- タブ切り替えボタン -->
+    <div class="profile-tabs" role="tablist">
+        <button type="button" class="profile-tab-button is-active" data-tab="basic">基本情報</button>
+        <button type="button" class="profile-tab-button" data-tab="pr">自己PR・希望</button>
+        <button type="button" class="profile-tab-button" data-tab="skills">スキル</button>
+        <button type="button" class="profile-tab-button" data-tab="certifications">資格</button>
+        <button type="button" class="profile-tab-button" data-tab="education">学歴・職歴</button>
+        <button type="button" class="profile-tab-button" data-tab="work-histories">作業経歴</button>
+    </div>
+
+    <!-- ==== 基本情報タブ ==== -->
+    <section class="profile-tab-panel is-active" data-tab-panel="basic">
+        <dl class="profile-field-list">
+            <div class="profile-field" data-field="furigana_name">
+                <dt>フリガナ</dt>
+                <dd class="profile-field-view"></dd>
+                <dd class="profile-field-edit" hidden><input type="text" maxlength="50"></dd>
+            </div>
+            <div class="profile-field" data-field="full_name">
+                <dt>氏名</dt>
+                <dd class="profile-field-view"></dd>
+                <dd class="profile-field-edit" hidden><input type="text" maxlength="50"></dd>
+            </div>
+            <div class="profile-field" data-field="gender">
+                <dt>性別</dt>
+                <dd class="profile-field-view"></dd>
+                <dd class="profile-field-edit" hidden><input type="text" maxlength="20"></dd>
+            </div>
+            <div class="profile-field" data-field="birth_date">
+                <dt>生年月日（年齢）</dt>
+                <dd class="profile-field-view"></dd>
+                <dd class="profile-field-edit" hidden><input type="date"></dd>
+            </div>
+            <div class="profile-field" data-field="address">
+                <dt>現住所</dt>
+                <dd class="profile-field-view"></dd>
+                <dd class="profile-field-edit" hidden><input type="text" maxlength="200"></dd>
+            </div>
+            <div class="profile-field" data-field="nearest_station">
+                <dt>最寄駅</dt>
+                <dd class="profile-field-view"></dd>
+                <dd class="profile-field-edit" hidden><input type="text" maxlength="50"></dd>
+            </div>
+            <div class="profile-field" data-field="minutes_from_nearest_station">
+                <dt>最寄駅までの時間（分）</dt>
+                <dd class="profile-field-view"></dd>
+                <dd class="profile-field-edit" hidden><input type="number" min="0"></dd>
+            </div>
+            <div class="profile-field" data-field="hometown">
+                <dt>帰省先</dt>
+                <dd class="profile-field-view"></dd>
+                <dd class="profile-field-edit" hidden><input type="text" maxlength="200"></dd>
+            </div>
+            <div class="profile-field" data-field="education">
+                <dt>最終学歴</dt>
+                <dd class="profile-field-view"></dd>
+                <dd class="profile-field-edit" hidden><input type="text" maxlength="100"></dd>
+            </div>
+            <div class="profile-field" data-field="marital_status">
+                <dt>婚姻</dt>
+                <dd class="profile-field-view"></dd>
+                <dd class="profile-field-edit" hidden><input type="text" maxlength="50"></dd>
+            </div>
+            <div class="profile-field" data-field="dependents_count">
+                <dt>扶養家族（配偶者を除く）</dt>
+                <dd class="profile-field-view"></dd>
+                <dd class="profile-field-edit" hidden><input type="number" min="0"></dd>
+            </div>
+            <div class="profile-field" data-field="has_driving_license">
+                <dt>運転免許</dt>
+                <dd class="profile-field-view"></dd>
+                <dd class="profile-field-edit" hidden>
+                    <select>
+                        <option value="">未選択</option>
+                        <option value="true">あり</option>
+                        <option value="false">なし</option>
+                    </select>
+                </dd>
+            </div>
+            <div class="profile-field" data-field="car_ownership_status">
+                <dt>車の所持・通勤利用</dt>
+                <dd class="profile-field-view"></dd>
+                <dd class="profile-field-edit" hidden>
+                    <select>
+                        <option value="">未選択</option>
+                        <option value="なし">なし</option>
+                        <option value="所持（通勤利用可）">所持（通勤利用可）</option>
+                        <option value="所持（通勤利用不可）">所持（通勤利用不可）</option>
+                    </select>
+                </dd>
+            </div>
+        </dl>
+    </section>
+
+    <!-- ==== 自己PR・希望タブ ==== -->
+    <section class="profile-tab-panel" data-tab-panel="pr">
+        <dl class="profile-field-list">
+            <div class="profile-field profile-field-wide" data-field="self_pr">
+                <dt>自己PR</dt>
+                <dd class="profile-field-view"></dd>
+                <dd class="profile-field-edit" hidden><textarea rows="5"></textarea></dd>
+            </div>
+            <div class="profile-field profile-field-wide" data-field="hobbies_and_skills">
+                <dt>趣味・特技など</dt>
+                <dd class="profile-field-view"></dd>
+                <dd class="profile-field-edit" hidden><textarea rows="3"></textarea></dd>
+            </div>
+            <div class="profile-field profile-field-wide" data-field="request">
+                <dt>本人希望記入欄</dt>
+                <dd class="profile-field-view"></dd>
+                <dd class="profile-field-edit" hidden><textarea rows="3"></textarea></dd>
+            </div>
+        </dl>
+    </section>
+
+    <!-- ==== スキルタブ ==== -->
+    <section class="profile-tab-panel" data-tab-panel="skills">
+        <p class="profile-tab-description">
+            カテゴリごとに候補を選ぶか、候補に無い技術は「その他」から自由に追加できます。
+        </p>
+        <div id="profile-skill-categories"></div>
+    </section>
+
+    <!-- ==== 資格タブ ==== -->
+    <section class="profile-tab-panel" data-tab-panel="certifications">
+        <table class="profile-list-table">
+            <thead>
+                <tr>
+                    <th>取得日</th>
+                    <th>資格名</th>
+                    <th class="profile-list-edit-only" hidden></th>
+                </tr>
+            </thead>
+            <tbody id="profile-certification-list"></tbody>
+        </table>
+        <button type="button" id="profile-add-certification-button" class="profile-add-row-button" hidden>＋ 資格を追加</button>
+    </section>
+
+    <!-- ==== 学歴・職歴タブ ==== -->
+    <section class="profile-tab-panel" data-tab-panel="education">
+        <h3>学歴</h3>
+        <table class="profile-list-table">
+            <thead>
+                <tr>
+                    <th>年月</th>
+                    <th>学校名</th>
+                    <th>学部・学科</th>
+                    <th>区分</th>
+                    <th class="profile-list-edit-only" hidden></th>
+                </tr>
+            </thead>
+            <tbody id="profile-education-list"></tbody>
+        </table>
+        <button type="button" id="profile-add-education-button" class="profile-add-row-button" hidden>＋ 学歴を追加</button>
+
+        <h3 class="profile-section-spacer">職歴</h3>
+        <table class="profile-list-table">
+            <thead>
+                <tr>
+                    <th>年月</th>
+                    <th>会社名</th>
+                    <th>区分</th>
+                    <th class="profile-list-edit-only" hidden></th>
+                </tr>
+            </thead>
+            <tbody id="profile-employment-list"></tbody>
+        </table>
+        <button type="button" id="profile-add-employment-button" class="profile-add-row-button" hidden>＋ 職歴を追加</button>
+    </section>
+
+    <!-- ==== 作業経歴タブ ==== -->
+    <section class="profile-tab-panel" data-tab-panel="work-histories">
+        <table class="profile-list-table profile-work-history-table">
+            <thead>
+                <tr>
+                    <th>期間</th>
+                    <th>工程</th>
+                    <th>役割</th>
+                    <th>H/W・OS・DB</th>
+                    <th>使用言語・ツール等</th>
+                    <th class="profile-list-edit-only" hidden></th>
+                </tr>
+            </thead>
+            <tbody id="profile-work-history-list"></tbody>
+        </table>
+        <button type="button" id="profile-add-work-history-button" class="profile-add-row-button" hidden>＋ 作業経歴を追加</button>
+    </section>
+</div>
+
+<!-- 資格1行分のテンプレート -->
+<template id="profile-certification-row-template">
+    <tr>
+        <td class="profile-field-view-cell"></td>
+        <td class="profile-field-edit-cell" hidden><input type="date" class="profile-cert-date"></td>
+
+        <td class="profile-field-view-cell"></td>
+        <td class="profile-field-edit-cell" hidden><input type="text" class="profile-cert-name" maxlength="100" placeholder="資格名"></td>
+
+        <td class="profile-list-edit-only" hidden><button type="button" class="profile-remove-row-button">削除</button></td>
+    </tr>
+</template>
+
+<!-- 作業経歴1行分のテンプレート -->
+<template id="profile-work-history-row-template">
+    <tr>
+        <td class="profile-field-view-cell"></td>
+        <td class="profile-field-edit-cell profile-period-cell" hidden>
+            <input type="date" class="profile-wh-period-from"> ～
+            <input type="date" class="profile-wh-period-to">
+        </td>
+
+        <td class="profile-field-view-cell"></td>
+        <td class="profile-field-edit-cell" hidden><input type="text" class="profile-wh-process" maxlength="100" placeholder="例: 3：詳細設計"></td>
+
+        <td class="profile-field-view-cell"></td>
+        <td class="profile-field-edit-cell" hidden><input type="text" class="profile-wh-role" maxlength="100" placeholder="例: PL"></td>
+
+        <td class="profile-field-view-cell"></td>
+        <td class="profile-field-edit-cell" hidden><input type="text" class="profile-wh-hwosdb" maxlength="200"></td>
+
+        <td class="profile-field-view-cell"></td>
+        <td class="profile-field-edit-cell" hidden><input type="text" class="profile-wh-tools" maxlength="200"></td>
+
+        <td class="profile-list-edit-only" hidden><button type="button" class="profile-remove-row-button">削除</button></td>
+    </tr>
+</template>
+
+<!-- 学歴1行分のテンプレート -->
+<template id="profile-education-row-template">
+    <tr>
+        <td class="profile-field-view-cell"></td>
+        <td class="profile-field-edit-cell" hidden><input type="month" class="profile-edu-occurred-on"></td>
+
+        <td class="profile-field-view-cell"></td>
+        <td class="profile-field-edit-cell" hidden><input type="text" class="profile-edu-school-name" maxlength="100" placeholder="学校名"></td>
+
+        <td class="profile-field-view-cell"></td>
+        <td class="profile-field-edit-cell" hidden><input type="text" class="profile-edu-department" maxlength="100" placeholder="例: 情報工学部 情報工学科"></td>
+
+        <td class="profile-field-view-cell"></td>
+        <td class="profile-field-edit-cell" hidden>
+            <select class="profile-edu-event-type">
+                <option value="入学">入学</option>
+                <option value="卒業">卒業</option>
+                <option value="中退">中退</option>
+            </select>
+        </td>
+
+        <td class="profile-list-edit-only" hidden><button type="button" class="profile-remove-row-button">削除</button></td>
+    </tr>
+</template>
+
+<!-- 職歴1行分のテンプレート -->
+<template id="profile-employment-row-template">
+    <tr>
+        <td class="profile-field-view-cell"></td>
+        <td class="profile-field-edit-cell" hidden><input type="month" class="profile-emp-occurred-on"></td>
+
+        <td class="profile-field-view-cell"></td>
+        <td class="profile-field-edit-cell" hidden><input type="text" class="profile-emp-company-name" maxlength="100" placeholder="会社名"></td>
+
+        <td class="profile-field-view-cell"></td>
+        <td class="profile-field-edit-cell" hidden>
+            <select class="profile-emp-event-type">
+                <option value="入社">入社</option>
+                <option value="退社">退社</option>
+            </select>
+        </td>
+
+        <td class="profile-list-edit-only" hidden><button type="button" class="profile-remove-row-button">削除</button></td>
+    </tr>
+</template>
+
+<!-- スキルカテゴリ1区画分のテンプレート（カテゴリ名＋候補チェックボックス群＋自由追加欄） -->
+<template id="profile-skill-category-template">
+    <div class="profile-skill-category">
+        <h3 class="profile-skill-category-title"></h3>
+        <div class="profile-skill-options"></div>
+        <div class="profile-skill-custom-list"></div>
+        <button type="button" class="profile-add-skill-button profile-list-edit-only" hidden>＋ その他を追加</button>
+    </div>
+</template>
+
+<!-- スキル候補1件分（固定マスタ項目）のテンプレート -->
+<template id="profile-skill-option-template">
+    <label class="profile-skill-option">
+        <input type="checkbox" class="profile-skill-option-checkbox">
+        <span class="profile-skill-option-name"></span>
+        <select class="profile-skill-option-level">
+            <option value="">-</option>
+            <option value="A">A</option>
+            <option value="B">B</option>
+            <option value="C">C</option>
+            <option value="D">D</option>
+        </select>
+    </label>
+</template>
+
+<!-- 自由入力スキル1件分のテンプレート -->
+<template id="profile-skill-custom-template">
+    <div class="profile-skill-custom-row">
+        <input type="text" class="profile-skill-custom-name" maxlength="50" placeholder="技術名">
+        <select class="profile-skill-custom-level">
+            <option value="">-</option>
+            <option value="A">A</option>
+            <option value="B">B</option>
+            <option value="C">C</option>
+            <option value="D">D</option>
+        </select>
+        <button type="button" class="profile-remove-row-button profile-list-edit-only" hidden>削除</button>
+    </div>
+</template>
+
+@section Scripts {
+    <script src="/js/api.js?v=@StaticVersion.GetVersion("js/api.js")"></script>
+    <script src="/js/header.js?v=@StaticVersion.GetVersion("js/header.js")"></script>
+    <script src="/js/profile.js?v=@StaticVersion.GetVersion("js/profile.js")"></script>
+}
