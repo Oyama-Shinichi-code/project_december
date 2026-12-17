@@ -9,7 +9,11 @@
     ViewData["Title"] = "タスク一覧 - project_december";
 }
 
-<div class="card">
+<!-- card-wideで横幅を480px→720pxに広げている（2026-12-17、ユーザー指示により追加。
+     カテゴリー・優先度の絞り込みドロップダウンが2つ横並びになると、通常のcard幅では
+     折り返されてしまうため。card-wide自体は元々管理者用メンバー一覧画面向けに
+     定義されていたクラスをそのまま流用している）。 -->
+<div class="card card-wide">
     <div class="tasks-header">
         <!-- ログイン中ユーザー名は「◯◯さん」の形で表示する（JS側（tasks.js）が
              /api/auth/me の結果から埋め込む）。ヘッダー（_Layout.cshtml）側にも
@@ -26,14 +30,35 @@
 
     <!-- タスク新規作成フォーム。
          1行目: タイトル・詳細（よく使う・長い文章を書く欄なので大きめに表示する）
-         2行目: 期限・カテゴリー関連（タイトル・詳細より優先度が低い付加情報のため次の行にまとめる） -->
-    <form id="task-create-form" class="task-create-form">
+         2行目: 期限・カテゴリー関連（タイトル・詳細より優先度が低い付加情報のため次の行にまとめる）
+         form-panelクラスで枠線付きの区画にし、下の一覧/カレンダー区画・アカウント削除区画と
+         視覚的に分離する（2026-12-17、ユーザー指示により追加）。 -->
+    <form id="task-create-form" class="task-create-form form-panel">
         <div class="task-create-row task-create-row-main">
-            <input type="text" id="task-title" name="title" placeholder="タスクのタイトル" required maxlength="200">
-            <input type="text" id="task-description" name="description" placeholder="詳細（任意）">
+            <!-- maxlengthは単純な文字数上限であり、実際の上限（全角15文字相当の表示幅30、
+                 半角のみなら30文字まで入力可）より小さくならないよう、半角のみの場合の
+                 文字数（30）を設定している。真の判定（表示幅ベース）はtasks.js側のinputイベントで
+                 リアルタイムに行う（2026-12-16、全角=2/半角=1の表示幅基準に変更）。 -->
+            <input type="text" id="task-title" name="title" placeholder="タスクのタイトル" required maxlength="30">
+            <!-- 詳細は複数行入力したいケースがあるため、改行可能なtextareaにしている
+                 （2026-12-16、ユーザー指示によりinputから変更。表示側（一覧・カレンダー詳細モーダル
+                 共通）の折り返しは、2026-12-17以降は固定文字数ではなくCSS（style.cssの
+                 .task-description、white-space: pre-wrap）に任せ、表示先の実際の幅に応じて
+                 動的に折り返す方式にしている。以前は一覧表示の幅を基準にした固定文字数で
+                 折り返していたため、幅の異なるカレンダー詳細モーダルでは意図しない位置で
+                 改行されてしまっていた）。 -->
+            <textarea id="task-description" name="description" placeholder="詳細（任意）" rows="2"></textarea>
         </div>
         <div class="task-create-row task-create-row-meta">
             <input type="date" id="task-due-date" name="due_date">
+            <!-- 優先度（高/中/低。2026-12-17、ユーザー指示により追加）。デフォルトは「中」
+                 （サーバー側モデルのデフォルトと合わせている。selectedを明示しておかないと、
+                 ブラウザによっては単に先頭のoption「低」が選ばれてしまうため明示指定する）。 -->
+            <select id="task-priority-select" name="priority">
+                <option value="High">優先度: 高</option>
+                <option value="Medium" selected>優先度: 中</option>
+                <option value="Low">優先度: 低</option>
+            </select>
             <!-- カテゴリーは「未分類」「既存のカテゴリーを選ぶ」「新しいカテゴリーを作る」のいずれか。
                  選択肢の中身（既存カテゴリー一覧）はJS側で /api/categories から取得して動的に追加する。 -->
             <select id="task-category-select" name="category_select">
@@ -46,20 +71,68 @@
         <button type="submit">追加</button>
     </form>
 
-    <!-- カテゴリーによる絞り込み。選択肢の中身はJS側で /api/categories から取得して動的に追加する。 -->
-    <div class="task-filter">
-        <label for="category-filter-select">カテゴリーで絞り込み:</label>
-        <select id="category-filter-select">
-            <option value="">すべて</option>
-        </select>
+    <!-- 一覧・カレンダー表示の区画。表示切り替えボタンから絞り込み、一覧/カレンダー本体までを
+         ひとつの枠（form-panel）にまとめ、上の新規作成フォーム・下のアカウント削除区画と
+         視覚的に分離する（2026-12-17、ユーザー指示により追加）。 -->
+    <div class="task-list-panel form-panel">
+        <!-- 一覧/カレンダーの表示切り替え。同じページ内でタスクの見せ方だけを変える
+             （2026-12-17、ユーザー指示によりカレンダー表示に対応。別ページにはせず、
+             カテゴリー絞り込み等の既存機能をそのまま両方の表示で共用する）。 -->
+        <div class="view-toggle">
+            <button id="view-list-button" type="button" class="view-toggle-button is-active">一覧</button>
+            <button id="view-calendar-button" type="button" class="view-toggle-button">カレンダー</button>
+        </div>
+
+        <!-- カテゴリー・優先度による絞り込み。カテゴリーの選択肢の中身はJS側で /api/categories から
+             取得して動的に追加する。優先度は固定の3択のため静的に書いている。
+             一覧・カレンダーのどちらの表示にもここで選んだ絞り込み条件が反映される
+             （2026-12-17、ユーザー指示により優先度での絞り込みを追加）。 -->
+        <div class="task-filter">
+            <label for="category-filter-select">カテゴリーで絞り込み:</label>
+            <select id="category-filter-select">
+                <option value="">すべて</option>
+            </select>
+
+            <label for="priority-filter-select">優先度で絞り込み:</label>
+            <select id="priority-filter-select">
+                <option value="">すべて</option>
+                <option value="High">高</option>
+                <option value="Medium">中</option>
+                <option value="Low">低</option>
+            </select>
+        </div>
+
+        <!-- 一覧表示。タスク一覧がここにJSで動的に挿入される -->
+        <div id="list-view">
+            <ul id="task-list" class="task-list"></ul>
+        </div>
+
+        <!-- カレンダー表示。初期状態では隠しておき、「カレンダー」ボタンを押したときだけ表示する。 -->
+        <div id="calendar-view" hidden>
+            <div class="calendar-header">
+                <button id="calendar-prev-button" type="button">&lt; 前月</button>
+                <span id="calendar-month-label" class="calendar-month-label"></span>
+                <button id="calendar-next-button" type="button">次月 &gt;</button>
+            </div>
+
+            <!-- 曜日ヘッダー・日付セルはJS側（renderCalendar）で動的に組み立てる。 -->
+            <div id="calendar-grid" class="calendar-grid"></div>
+
+            <!-- 期限未設定のタスクはカレンダー上に表示する場所がないため、専用の一覧として
+                 カレンダー本体の下にまとめて表示する（2026-12-17、ユーザー指示によりカレンダーの
+                 上から下に配置変更。一覧表示の「期限未設定は常に最後」という扱いとも揃う）。 -->
+            <div class="calendar-no-due-section">
+                <h3 class="calendar-section-title">期限なし</h3>
+                <ul id="calendar-no-due-list" class="task-list"></ul>
+            </div>
+        </div>
     </div>
 
-    <!-- タスク一覧がここにJSで動的に挿入される -->
-    <ul id="task-list" class="task-list"></ul>
-
     <!-- アカウント削除は取り消せない操作であり、普段の操作導線（ログアウト等）と誤って
-         混同されないよう、あえて画面の最下部に中央寄せで独立させて配置する。 -->
-    <div class="danger-zone">
+         混同されないよう、あえて画面の最下部に中央寄せで独立させて配置する。
+         form-panelで枠を付け、上の区画群と見た目でもはっきり分離する
+         （2026-12-17、ユーザー指示により追加）。 -->
+    <div class="danger-zone form-panel">
         <button id="delete-account-button" type="button" class="danger-button">アカウント削除</button>
     </div>
 </div>
@@ -85,32 +158,106 @@
     </div>
 </div>
 
+<!--
+    カレンダー上のタスクをクリックしたときに表示する詳細モーダル
+    （2026-12-17、ユーザー指示により追加・改修。カレンダーの小さな表示だけでは
+    タイトル以外の内容が見えないため、クリックしたタスクの全項目（タイトル・詳細・期限・
+    カテゴリー・完了状態）を確認でき、一覧表示と同じく編集・削除・完了切替もできるようにする。
+    中身（calendar-task-modal-body）は空のままにしておき、JS側（tasks.js の
+    openCalendarTaskModal）が一覧表示と全く同じ<template id="task-item-template">由来の
+    要素（buildTaskElementの戻り値）をそのまま差し込む。一覧表示で見えていた内容・機能が
+    モーダルでも必ず一致するよう、表示用のHTML/JSを重複して持たないようにするための設計。
+    普段は hidden で隠しておき、calendar-task-item がクリックされたときだけ表示する。
+-->
+<div id="calendar-task-modal" class="modal-overlay" hidden>
+    <div class="modal-box">
+        <h3>タスクの詳細</h3>
+        <div id="calendar-task-modal-body"></div>
+        <div class="task-edit-buttons">
+            <button type="button" id="calendar-task-modal-close-button">閉じる</button>
+        </div>
+    </div>
+</div>
+
+<!--
+    カレンダーの日付セルの「＋」ボタンを押したときに表示する、新規タスク作成モーダル
+    （2026-12-17、ユーザー指示により追加。カレンダー画面からも、わざわざ一覧表示に
+    切り替えずにその日付のタスクを追加できるようにする）。
+    画面上部の新規作成フォーム（task-create-form）とほぼ同じ構成だが、期限は
+    「＋」ボタンが押された日付セルの日付に固定で入れておく（タイトル・詳細・カテゴリーの
+    入力欄IDはtask-create-form側と重複しないよう別IDにしている）。
+-->
+<div id="calendar-create-task-modal" class="modal-overlay" hidden>
+    <div class="modal-box">
+        <h3>新しいタスクを追加</h3>
+        <p id="calendar-create-task-error" class="error-message" hidden></p>
+
+        <form id="calendar-create-task-form" class="task-create-form">
+            <div class="task-create-row task-create-row-main">
+                <input type="text" id="calendar-create-task-title" placeholder="タスクのタイトル" required maxlength="30">
+                <textarea id="calendar-create-task-description" placeholder="詳細（任意）" rows="2"></textarea>
+            </div>
+            <div class="task-create-row task-create-row-meta">
+                <!-- 日付セルの「＋」ボタンを押した時点でJS側が値を埋めるため、ここでは空のままでよい。 -->
+                <input type="date" id="calendar-create-task-due-date" required>
+                <!-- 優先度（画面上部の新規作成フォームと同じ選択肢・デフォルト値）。 -->
+                <select id="calendar-create-task-priority-select">
+                    <option value="High">優先度: 高</option>
+                    <option value="Medium" selected>優先度: 中</option>
+                    <option value="Low">優先度: 低</option>
+                </select>
+                <select id="calendar-create-task-category-select">
+                    <option value="">カテゴリーなし</option>
+                    <option value="__new__">+ 新しいカテゴリーを作成...</option>
+                </select>
+                <input type="text" id="calendar-create-task-new-category-name" placeholder="新しいカテゴリー名" maxlength="50" hidden>
+            </div>
+            <div class="task-edit-buttons">
+                <button type="submit">追加</button>
+                <button type="button" id="calendar-create-task-cancel-button">キャンセル</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- タスク1件分の表示テンプレート。JS側で <template> の内容をコピーして使う -->
 <!-- 通常時は「表示モード」（task-view）を見せ、編集ボタンを押すと「編集モード」（task-edit-form）に切り替える。 -->
 <template id="task-item-template">
     <li class="task-item">
-        <!-- 完了/未完了の切り替えは、チェックボックスではなく「完了」ボタンで行う
+        <!-- 完了/未完了の切り替えは、チェックボックスではなくボタンで行う
              （2026-12-16、ユーザー指示によりチェックボックスから変更）。
-             完了済みのときは is-active クラスで見た目を変える（CSS参照）。 -->
-        <button type="button" class="task-done-button">完了</button>
+             ラベルは状態に応じて「完了にする」/「完了済み」にtasks.js側で切り替える
+             （どちらの状態でも「完了」のままで分かりづらいという指摘への対応）。
+             完了済みのときは is-active クラスで見た目も変える（CSS参照）。 -->
+        <button type="button" class="task-done-button">完了にする</button>
 
-        <!-- 表示モード: タイトル・詳細をテキストとして見せる。期限・カテゴリーは同じ行にまとめる。 -->
+        <!-- 表示モード: タイトル・詳細をテキストとして見せる。期限・優先度・カテゴリーは同じ行にまとめる。 -->
         <div class="task-body task-view">
             <span class="task-title"></span>
             <span class="task-description"></span>
             <div class="task-meta-row">
                 <span class="task-due-date"></span>
+                <!-- 優先度バッジ（高/中/低。2026-12-17、ユーザー指示により追加）。
+                     is-priority-high/medium/lowクラスで色分けする（CSS参照）。 -->
+                <span class="task-priority-badge"></span>
                 <span class="task-category-badge"></span>
             </div>
         </div>
 
         <!-- 編集モード: 最初は hidden にしておき、編集ボタンを押したときだけ表示する -->
         <form class="task-body task-edit-form" hidden>
-            <input type="text" class="task-edit-title" required maxlength="200">
-            <input type="text" class="task-edit-description" placeholder="詳細（任意）">
-            <!-- 期限とカテゴリーは同じ行に並べる（タスク作成フォームと同じレイアウトに揃える）。 -->
+            <!-- maxlengthの考え方は新規作成フォームと同じ（真の判定はtasks.js側で行う）。 -->
+            <input type="text" class="task-edit-title" required maxlength="30">
+            <textarea class="task-edit-description" placeholder="詳細（任意）" rows="2"></textarea>
+            <!-- 期限・優先度・カテゴリーは同じ行に並べる（タスク作成フォームと同じレイアウトに揃える）。 -->
             <div class="task-edit-meta-row">
                 <input type="date" class="task-edit-due-date">
+                <!-- 優先度（画面上部の新規作成フォームと同じ選択肢）。 -->
+                <select class="task-edit-priority-select">
+                    <option value="High">優先度: 高</option>
+                    <option value="Medium">優先度: 中</option>
+                    <option value="Low">優先度: 低</option>
+                </select>
                 <!-- 既存のカテゴリーから選び直すか、「未分類」に戻せる（選択肢はJS側で動的に追加する）。 -->
                 <select class="task-edit-category-select">
                     <option value="">カテゴリーなし</option>
