@@ -46,6 +46,8 @@ public class ProfileController : ControllerBase
             Education = profile.Education,
             MaritalStatus = profile.MaritalStatus,
             DependentsCount = profile.DependentsCount,
+            HasDrivingLicense = profile.HasDrivingLicense,
+            CarOwnershipStatus = profile.CarOwnershipStatus,
             SelfPr = profile.SelfPr,
             HobbiesAndSkills = profile.HobbiesAndSkills,
             Request = profile.Request,
@@ -165,6 +167,8 @@ public class ProfileController : ControllerBase
         profile.Education = body.Education;
         profile.MaritalStatus = body.MaritalStatus;
         profile.DependentsCount = body.DependentsCount;
+        profile.HasDrivingLicense = body.HasDrivingLicense;
+        profile.CarOwnershipStatus = body.CarOwnershipStatus;
         profile.SelfPr = body.SelfPr;
         profile.HobbiesAndSkills = body.HobbiesAndSkills;
         profile.Request = body.Request;

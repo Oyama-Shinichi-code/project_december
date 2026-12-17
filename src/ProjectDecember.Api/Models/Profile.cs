@@ -52,6 +52,14 @@ public class Profile
     [MaxLength(50)]
     public string? MaritalStatus { get; set; } // 婚姻
 
+    // 運転免許の所持有無。
+    public bool? HasDrivingLicense { get; set; }
+
+    // 車の所持・通勤利用可否（"なし", "所持（通勤利用可）", "所持（通勤利用不可）"のいずれかを想定）。
+    // フロントエンド側で固定の選択肢として入力させるため、自由記述ではなく1つの文字列項目にまとめている。
+    [MaxLength(30)]
+    public string? CarOwnershipStatus { get; set; }
+
     // 扶養家族の人数（配偶者を除く）。
     public int? DependentsCount { get; set; }
 

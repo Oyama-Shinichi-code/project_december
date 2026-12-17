@@ -92,6 +92,29 @@
                 <dd class="profile-field-view"></dd>
                 <dd class="profile-field-edit" hidden><input type="number" min="0"></dd>
             </div>
+            <div class="profile-field" data-field="has_driving_license">
+                <dt>運転免許</dt>
+                <dd class="profile-field-view"></dd>
+                <dd class="profile-field-edit" hidden>
+                    <select>
+                        <option value="">未選択</option>
+                        <option value="true">あり</option>
+                        <option value="false">なし</option>
+                    </select>
+                </dd>
+            </div>
+            <div class="profile-field" data-field="car_ownership_status">
+                <dt>車の所持・通勤利用</dt>
+                <dd class="profile-field-view"></dd>
+                <dd class="profile-field-edit" hidden>
+                    <select>
+                        <option value="">未選択</option>
+                        <option value="なし">なし</option>
+                        <option value="所持（通勤利用可）">所持（通勤利用可）</option>
+                        <option value="所持（通勤利用不可）">所持（通勤利用不可）</option>
+                    </select>
+                </dd>
+            </div>
         </dl>
     </section>
 

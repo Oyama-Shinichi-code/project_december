@@ -141,6 +141,8 @@ dotnet test ProjectDecember.sln
 いずれも案件単位の実績を記録する既存の「作業経歴」（`ProfileWorkHistory`）とは別管理。
 同日、学歴に「学部・学科」（`ProfileEducation.Department`、任意項目）を追加した。
 また、基本情報に「最寄駅までの時間（分）」（`Profile.MinutesFromNearestStation`、任意項目）を追加した。
+さらに、運転免許の有無（`Profile.HasDrivingLicense`、真偽値）・車の所持/通勤利用可否
+（`Profile.CarOwnershipStatus`、"なし"/"所持（通勤利用可）"/"所持（通勤利用不可）"の固定選択肢）を追加した。
 
 | テスト名 | 確認している仕様 |
 |---|---|

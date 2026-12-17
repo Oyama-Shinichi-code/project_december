@@ -71,7 +71,14 @@ function renderSimpleFields(profile) {
     document.querySelectorAll(".profile-field").forEach((fieldEl) => {
         const key = fieldEl.dataset.field;
         const viewEl = fieldEl.querySelector(".profile-field-view");
-        const editInput = fieldEl.querySelector(".profile-field-edit input, .profile-field-edit textarea");
+        const editInput = fieldEl.querySelector(".profile-field-edit input, .profile-field-edit textarea, .profile-field-edit select");
+
+        if (key === "has_driving_license") {
+            // 運転免許の有無はtrue/falseの真偽値のため、"あり"/"なし"の日本語に変換して表示する。
+            viewEl.textContent = profile[key] === null || profile[key] === undefined ? "未登録" : (profile[key] ? "あり" : "なし");
+            editInput.value = profile[key] === null || profile[key] === undefined ? "" : String(profile[key]);
+            return;
+        }
 
         if (key === "birth_date") {
             // 生年月日は年齢も合わせて表示する（年齢はサーバー側で計算済みの値を使う）。
@@ -342,9 +349,12 @@ function collectProfileFromForm() {
     const result = {};
     document.querySelectorAll(".profile-field").forEach((fieldEl) => {
         const key = fieldEl.dataset.field;
-        const input = fieldEl.querySelector(".profile-field-edit input, .profile-field-edit textarea");
+        const input = fieldEl.querySelector(".profile-field-edit input, .profile-field-edit textarea, .profile-field-edit select");
         let value = input.value;
-        if (value === "") {
+        if (key === "has_driving_license") {
+            // "true"/"false"の文字列を真偽値に変換する（未選択＝空文字のときはnullのまま）。
+            value = value === "" ? null : value === "true";
+        } else if (value === "") {
             value = null;
         } else if (input.type === "number") {
             value = Number(value);

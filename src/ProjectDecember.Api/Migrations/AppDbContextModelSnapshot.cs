@@ -51,6 +51,10 @@ namespace ProjectDecember.Api.Migrations
                     b.Property<DateOnly?>("BirthDate")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("CarOwnershipStatus")
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("DependentsCount")
                         .HasColumnType("INTEGER");
 
@@ -69,6 +73,9 @@ namespace ProjectDecember.Api.Migrations
                     b.Property<string>("Gender")
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
+
+                    b.Property<bool?>("HasDrivingLicense")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("HobbiesAndSkills")
                         .HasColumnType("TEXT");

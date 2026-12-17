@@ -68,6 +68,8 @@ public class ProfileResponse
     public string? Education { get; set; }
     public string? MaritalStatus { get; set; }
     public int? DependentsCount { get; set; }
+    public bool? HasDrivingLicense { get; set; }
+    public string? CarOwnershipStatus { get; set; }
 
     public string? SelfPr { get; set; }
     public string? HobbiesAndSkills { get; set; }
@@ -96,6 +98,8 @@ public class ProfileUpdateRequest
     public string? Education { get; set; }
     public string? MaritalStatus { get; set; }
     public int? DependentsCount { get; set; }
+    public bool? HasDrivingLicense { get; set; }
+    public string? CarOwnershipStatus { get; set; }
 
     public string? SelfPr { get; set; }
     public string? HobbiesAndSkills { get; set; }
