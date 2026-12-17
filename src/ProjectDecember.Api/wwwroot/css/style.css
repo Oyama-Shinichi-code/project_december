@@ -294,21 +294,49 @@ form button:hover {
     color: white;
 }
 
-/* カテゴリーによる絞り込みドロップダウン */
+/* カテゴリー・優先度・キーワードによる絞り込みのエリア全体。 */
 .task-filter {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 8px 16px;
     margin-bottom: 16px;
     font-size: 14px;
     color: #555;
 }
 
-.task-filter select {
+/* ラベルと入力欄（select/input）の1組。display: flexにすることで、.task-filterの
+   flex-wrapで折り返すときもラベルと入力欄がセットのまま改行され、ラベルだけが
+   前の行に取り残されて入力欄が次の行に落ちる、ということがなくなる
+   （2026-12-17、ユーザー指示により追加）。 */
+.task-filter-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    /* ラベル文字自体が折り返されて縦に長くなるのを防ぐ（特にキーワード検索の入力欄は
+       幅が広いため、ラベルとの間で折り返されやすい）。 */
+    white-space: nowrap;
+}
+
+/* キーワード検索の項目だけ、余った横幅いっぱいに広がるようにする（input側のflex: 1を
+   効かせるには、親である.task-filter-item自体も伸び縮みできる必要があるため）。 */
+.task-filter-item-grow {
+    flex: 1;
+    min-width: 200px;
+}
+
+.task-filter select,
+.task-filter input[type="text"] {
     padding: 6px 8px;
     border: 1px solid #ccc;
     border-radius: 4px;
+}
+
+/* キーワード検索欄（2026-12-17、ユーザー指示により追加）。他の絞り込みより入力したい
+   内容が長くなりやすいため、カテゴリー・優先度のセレクトより少し広めにしておく。 */
+.task-filter input#search-filter-input {
+    min-width: 160px;
+    flex: 1;
 }
 
 /* 期限とカテゴリーを同じ行に並べるための行（表示モード・編集モード共通の考え方）。

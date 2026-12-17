@@ -83,23 +83,42 @@
             <button id="view-calendar-button" type="button" class="view-toggle-button">カレンダー</button>
         </div>
 
-        <!-- カテゴリー・優先度による絞り込み。カテゴリーの選択肢の中身はJS側で /api/categories から
-             取得して動的に追加する。優先度は固定の3択のため静的に書いている。
+        <!-- カテゴリー・優先度・キーワードによる絞り込み。カテゴリーの選択肢の中身はJS側で
+             /api/categories から取得して動的に追加する。優先度は固定の3択のため静的に書いている。
              一覧・カレンダーのどちらの表示にもここで選んだ絞り込み条件が反映される
-             （2026-12-17、ユーザー指示により優先度での絞り込みを追加）。 -->
+             （2026-12-17、ユーザー指示により優先度での絞り込みを追加。
+             同日、タイトル・詳細を対象にしたキーワード検索も追加。すべての条件はAND（すべて満たす
+             タスクのみ表示）で組み合わされる）。 -->
+        <!-- ラベルと入力欄（select/input）を.task-filter-itemで1組ずつまとめることで、
+             狭い画面で折り返す際にラベルだけ次の行に取り残されず、常にセットで改行されるようにする
+             （2026-12-17、ユーザー指示により追加。キーワード検索欄で、ラベルの後に改行されて
+             入力欄だけ次の行に来てしまう不具合への対応）。 -->
         <div class="task-filter">
-            <label for="category-filter-select">カテゴリーで絞り込み:</label>
-            <select id="category-filter-select">
-                <option value="">すべて</option>
-            </select>
+            <div class="task-filter-item">
+                <label for="category-filter-select">カテゴリーで絞り込み:</label>
+                <select id="category-filter-select">
+                    <option value="">すべて</option>
+                </select>
+            </div>
 
-            <label for="priority-filter-select">優先度で絞り込み:</label>
-            <select id="priority-filter-select">
-                <option value="">すべて</option>
-                <option value="High">高</option>
-                <option value="Medium">中</option>
-                <option value="Low">低</option>
-            </select>
+            <div class="task-filter-item">
+                <label for="priority-filter-select">優先度で絞り込み:</label>
+                <select id="priority-filter-select">
+                    <option value="">すべて</option>
+                    <option value="High">高</option>
+                    <option value="Medium">中</option>
+                    <option value="Low">低</option>
+                </select>
+            </div>
+
+            <!-- task-filter-item-growは、この項目だけ余った横幅いっぱいに広がるようにするための
+                 修飾クラス（検索欄は他の絞り込みより長い文字列を入力したいことが多いため）。 -->
+            <div class="task-filter-item task-filter-item-grow">
+                <label for="search-filter-input">キーワード検索:</label>
+                <!-- タイトル・詳細を対象にした自由入力のキーワード検索。入力のたびに絞り込む
+                     （tasks.js側でinputイベントを監視）。大文字小文字は区別しない（サーバー側で判定）。 -->
+                <input type="text" id="search-filter-input" placeholder="タイトル・詳細を検索" maxlength="100">
+            </div>
         </div>
 
         <!-- 一覧表示。タスク一覧がここにJSで動的に挿入される -->

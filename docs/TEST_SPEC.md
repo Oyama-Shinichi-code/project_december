@@ -66,6 +66,9 @@ dotnet test ProjectDecember.sln
 | `UpdateTask_RejectsInvalidPriority` | `"high"`/`"medium"`/`"low"`以外の文字列を`priority`に送ると422エラーになる。 |
 | `TasksAreListedInPriorityOrderWithinSameCompletionState` | 同じ完了状態の中では、優先度が高い順（高→中→低）に並ぶ。期限日より優先度ソートの方が優先される。 |
 | `ListTasks_FilteredByPriority_ReturnsOnlyMatchingTasks` | `?priority=...`を指定すると、その優先度のタスクだけに絞り込まれる（2026-12-17、優先度での絞り込み機能を追加）。 |
+| `ListTasks_FilteredBySearch_MatchesTitleOrDescription` | `?search=...`を指定すると、タイトル・詳細のどちらかに検索語を含むタスクだけに絞り込まれる（2026-12-17、キーワード検索機能を追加）。 |
+| `ListTasks_FilteredBySearch_IsCaseInsensitive` | キーワード検索は大文字小文字を区別しない。 |
+| `ListTasks_SearchCombinedWithPriorityFilter_AppliesBothConditions` | `search`と`priority`（`category_id`も同様）を同時に指定すると、すべての条件を満たすタスクだけが返る（AND条件）。 |
 
 ### テスト実装上の注意
 - `AuthTests`/`TasksTests`はいずれも`IClassFixture<CustomWebApplicationFactory>`で同じインメモリDBを

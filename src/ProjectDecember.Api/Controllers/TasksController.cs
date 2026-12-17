@@ -138,11 +138,16 @@ public class TasksController : ControllerBase
     /// priorityを指定すると、その優先度のタスクだけに絞り込める
     /// （クエリ文字列 ?priority=... で指定する。例: GET /api/tasks?priority=High。
     /// 2026-12-17、ユーザー指示により優先度での絞り込み機能を追加）。
+    /// searchを指定すると、タイトル・詳細のどちらかに検索語を含むタスクだけに絞り込める
+    /// （クエリ文字列 ?search=... で指定する。大文字小文字は区別しない。
+    /// category_id・priorityと同時に指定した場合はすべての条件を満たすタスクのみ表示する(AND条件)。
+    /// 2026-12-17、ユーザー指示によりキーワード検索機能を追加）。
     /// </summary>
     [HttpGet]
     public async System.Threading.Tasks.Task<IActionResult> ListTasks(
         [FromQuery(Name = "category_id")] int? categoryId,
-        [FromQuery(Name = "priority")] Models.TaskPriority? priority)
+        [FromQuery(Name = "priority")] Models.TaskPriority? priority,
+        [FromQuery(Name = "search")] string? search)
     {
         var currentUser = await _currentUserAccessor.GetCurrentUserAsync();
         if (currentUser is null)
@@ -163,6 +168,18 @@ public class TasksController : ControllerBase
         if (priority is not null)
         {
             query = query.Where(t => t.Priority == priority.Value);
+        }
+
+        // キーワード検索。大文字小文字を区別しないよう、双方をToLower()してから部分一致させる
+        // （SQLiteのデフォルト照合順序はASCII範囲でしか大文字小文字を同一視しないため、
+        // 明示的にToLower()している。ToLower()はEF CoreでSQLのLOWER()関数に変換されるため、
+        // DB側で実行され、全件をメモリに読み込んでから比較するわけではない）。
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var loweredSearch = search.ToLower();
+            query = query.Where(t =>
+                t.Title.ToLower().Contains(loweredSearch) ||
+                (t.Description != null && t.Description.ToLower().Contains(loweredSearch)));
         }
 
         // 第一ソートキー: 完了状態（false=未完了を先に表示）。

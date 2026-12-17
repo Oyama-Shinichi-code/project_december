@@ -346,4 +346,63 @@ public class TasksTests : IClassFixture<CustomWebApplicationFactory>
 
         Assert.Equal(new[] { "中のタスクA", "中のタスクB" }, titles);
     }
+
+    [Fact]
+    public async System.Threading.Tasks.Task ListTasks_FilteredBySearch_MatchesTitleOrDescription()
+    {
+        // ?search=... を指定すると、タイトル・詳細のどちらかに検索語を含むタスクだけに
+        // 絞り込まれることを確認する（2026-12-17、ユーザー指示によりキーワード検索機能を追加）。
+        var client = CreateClientWithCookies();
+        await RegisterAndLoginAsync(client, "searchuser1");
+
+        await client.PostAsJsonAsync("/api/tasks", new { title = "買い物リストを作る", description = "牛乳とパン" });
+        await client.PostAsJsonAsync("/api/tasks", new { title = "掃除をする", description = "買い物袋を片付ける" });
+        await client.PostAsJsonAsync("/api/tasks", new { title = "読書", description = "図書館で借りた本を読む" });
+
+        var listResponse = await client.GetAsync("/api/tasks?search=買い物");
+        Assert.Equal(HttpStatusCode.OK, listResponse.StatusCode);
+        var tasks = await listResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var titles = tasks.EnumerateArray().Select(t => t.GetProperty("title").GetString()).ToArray();
+
+        // タイトルに「買い物」を含む「買い物リストを作る」と、詳細に「買い物」を含む「掃除をする」の
+        // 両方がヒットする（タイトル・詳細のどちらかに一致すればよいため）。
+        Assert.Equal(new[] { "買い物リストを作る", "掃除をする" }, titles);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task ListTasks_FilteredBySearch_IsCaseInsensitive()
+    {
+        // 検索は大文字小文字を区別しないことを確認する。
+        var client = CreateClientWithCookies();
+        await RegisterAndLoginAsync(client, "searchuser2");
+
+        await client.PostAsJsonAsync("/api/tasks", new { title = "Buy Milk" });
+        await client.PostAsJsonAsync("/api/tasks", new { title = "読書" });
+
+        var listResponse = await client.GetAsync("/api/tasks?search=milk");
+        Assert.Equal(HttpStatusCode.OK, listResponse.StatusCode);
+        var tasks = await listResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var titles = tasks.EnumerateArray().Select(t => t.GetProperty("title").GetString()).ToArray();
+
+        Assert.Equal(new[] { "Buy Milk" }, titles);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task ListTasks_SearchCombinedWithPriorityFilter_AppliesBothConditions()
+    {
+        // 検索キーワードとpriorityフィルターを同時に指定した場合、両方の条件を満たす
+        // タスクだけが返ることを確認する（AND条件）。
+        var client = CreateClientWithCookies();
+        await RegisterAndLoginAsync(client, "searchuser3");
+
+        await client.PostAsJsonAsync("/api/tasks", new { title = "買い物に行く", priority = "High" });
+        await client.PostAsJsonAsync("/api/tasks", new { title = "買い物の予算を決める", priority = "Low" });
+
+        var listResponse = await client.GetAsync("/api/tasks?search=買い物&priority=High");
+        Assert.Equal(HttpStatusCode.OK, listResponse.StatusCode);
+        var tasks = await listResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var titles = tasks.EnumerateArray().Select(t => t.GetProperty("title").GetString()).ToArray();
+
+        Assert.Equal(new[] { "買い物に行く" }, titles);
+    }
 }

@@ -15,6 +15,8 @@ const taskCategorySelect = document.getElementById("task-category-select");
 const taskNewCategoryNameInput = document.getElementById("task-new-category-name");
 const categoryFilterSelect = document.getElementById("category-filter-select");
 const priorityFilterSelect = document.getElementById("priority-filter-select");
+// キーワード検索欄（タイトル・詳細が対象。2026-12-17、ユーザー指示により追加）。
+const searchFilterInput = document.getElementById("search-filter-input");
 
 // 優先度（高/中/低）まわりの要素（2026-12-17、ユーザー指示により追加）。
 const taskPrioritySelect = document.getElementById("task-priority-select");
@@ -207,6 +209,20 @@ categoryFilterSelect.addEventListener("change", () => {
 
 priorityFilterSelect.addEventListener("change", () => {
     loadTasks();
+});
+
+// キーワード検索は入力のたびにリアルタイムで絞り込む。ただし1文字ごとに即APIを叩くと
+// 入力中に何度もリクエストが発生してしまうため、入力が止まってから300ms後に実行する
+// （デバウンス処理。連続して呼ばれたときは直前のタイマーを取り消して最後の1回だけ実行する）。
+let searchDebounceTimerId = null;
+searchFilterInput.addEventListener("input", () => {
+    if (searchDebounceTimerId !== null) {
+        clearTimeout(searchDebounceTimerId);
+    }
+    searchDebounceTimerId = setTimeout(() => {
+        searchDebounceTimerId = null;
+        loadTasks();
+    }, 300);
 });
 
 // === 文字の「表示幅」計算（全角=2, 半角=1） ===
@@ -694,13 +710,15 @@ function buildTaskElement(task, options = {}) {
 
 /**
  * サーバーから最新のタスク一覧を取得し、画面に描画し直す。
- * カテゴリー・優先度の絞り込みドロップダウンで選択中の値があれば、その条件に絞り込む
- * （2026-12-17、ユーザー指示により優先度での絞り込みを追加）。
+ * カテゴリー・優先度の絞り込みドロップダウン、キーワード検索欄に入力中の値があれば、
+ * それらすべての条件を満たすタスクだけに絞り込む（AND条件。2026-12-17、ユーザー指示により
+ * 優先度での絞り込み・キーワード検索を追加）。
  */
 async function loadTasks() {
     const selectedCategoryId = categoryFilterSelect.value || null;
     const selectedPriority = priorityFilterSelect.value || null;
-    const result = await api.listTasks(selectedCategoryId, selectedPriority);
+    const searchKeyword = searchFilterInput.value.trim() || null;
+    const result = await api.listTasks(selectedCategoryId, selectedPriority, searchKeyword);
 
     if (!result.ok) {
         showError("タスク一覧の取得に失敗しました");

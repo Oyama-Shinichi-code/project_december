@@ -64,13 +64,18 @@ const api = {
     // categoryId を指定すると、そのカテゴリーのタスクだけに絞り込める（未指定なら全件）。
     // priority（"High"/"Medium"/"Low"）を指定すると、その優先度のタスクだけに絞り込める
     // （2026-12-17、ユーザー指示により追加）。
-    listTasks: (categoryId, priority) => {
+    // search を指定すると、タイトル・詳細のどちらかに検索語を含むタスクだけに絞り込める
+    // （2026-12-17、ユーザー指示によりキーワード検索機能を追加）。
+    listTasks: (categoryId, priority, search) => {
         const params = new URLSearchParams();
         if (categoryId) {
             params.set("category_id", categoryId);
         }
         if (priority) {
             params.set("priority", priority);
+        }
+        if (search) {
+            params.set("search", search);
         }
         const query = params.toString();
         return apiRequest(query ? `/api/tasks?${query}` : "/api/tasks", "GET");
