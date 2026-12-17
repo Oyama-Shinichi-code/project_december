@@ -31,6 +31,10 @@ public class AppDbContext : DbContext
     // Categoriesテーブルへのアクセス窓口。
     public DbSet<Category> Categories => Set<Category>();
 
+    // RecurringTasks（繰り返しタスクの設定）テーブルへのアクセス窓口。
+    // 2026-12-17、ユーザー指示により繰り返しタスク機能を追加した際に追加。Models/RecurringTask.cs参照。
+    public DbSet<RecurringTask> RecurringTasks => Set<RecurringTask>();
+
     // Profiles（スキルシート本体）テーブルへのアクセス窓口。
     public DbSet<Profile> Profiles => Set<Profile>();
 
@@ -83,6 +87,30 @@ public class AppDbContext : DbContext
         // カテゴリーによる絞り込み検索が頻繁に発生するためインデックスを張る。
         modelBuilder.Entity<Models.Task>()
             .HasIndex(t => t.CategoryId);
+
+        // User:RecurringTask = 1:多 の関係。ユーザーを削除すると繰り返し設定も自動的にカスケード削除される
+        // （2026-12-17、ユーザー指示により繰り返しタスク機能を追加）。
+        modelBuilder.Entity<RecurringTask>()
+            .HasOne(r => r.Owner)
+            .WithMany()
+            .HasForeignKey(r => r.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // RecurringTask:Category = 多:1 の関係。カテゴリーを削除してもRecurringTask自体は消さず、
+        // 「未分類」（CategoryId = null）に戻すだけにする（通常のTask:Categoryの関係と同じ扱い）。
+        modelBuilder.Entity<RecurringTask>()
+            .HasOne(r => r.Category)
+            .WithMany()
+            .HasForeignKey(r => r.CategoryId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // RecurringTask:Task = 1:多 の関係。繰り返し設定を削除すると、そこから生成された
+        // タスクもまとめてカスケード削除される（生成済みタスクだけを個別に残す運用は想定していない）。
+        modelBuilder.Entity<Models.Task>()
+            .HasOne(t => t.RecurringTaskTemplate)
+            .WithMany(r => r.Tasks)
+            .HasForeignKey(t => t.RecurringTaskId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         // User:Profile = 1:1 の関係。Profile.UserIdを主キーとして共有することで1:1を表現している。
         // ユーザーを削除するとプロフィールも自動的にカスケード削除される。

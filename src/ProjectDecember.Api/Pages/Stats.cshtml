@@ -1,0 +1,72 @@
+@* === このファイルについて ===
+   URL "/stats" のタスク統計画面。ログイン中ユーザー自身のタスクについて、
+   合計/完了/未完了数、優先度別の内訳、直近8週間の「週ごとの完了数」をグラフ・数値で表示する
+   （2026-12-17、ユーザー指示により追加）。
+   データの取得・描画はjs/stats.jsが担当し、このファイルはHTML構造（骨組み）のみを持つ。 *@
+@page "/stats"
+@using ProjectDecember.Api.Services
+@inject StaticFileVersionProvider StaticVersion
+@{
+    ViewData["Title"] = "タスク統計 - project_december";
+}
+
+<div class="card card-wide stats-card">
+    <h2>タスク統計</h2>
+    <p id="stats-error-message" class="error-message" hidden></p>
+
+    <!-- 合計・完了・未完了数。3つの数字を横並びのカードで見せる。 -->
+    <div class="stats-summary-row">
+        <div class="stats-summary-tile">
+            <span class="stats-summary-value" id="stats-total-value">-</span>
+            <span class="stats-summary-label">合計タスク数</span>
+        </div>
+        <div class="stats-summary-tile">
+            <span class="stats-summary-value" id="stats-completed-value">-</span>
+            <span class="stats-summary-label">完了済み</span>
+        </div>
+        <div class="stats-summary-tile">
+            <span class="stats-summary-value" id="stats-incomplete-value">-</span>
+            <span class="stats-summary-label">未完了</span>
+        </div>
+    </div>
+
+    <!-- 優先度（高/中/低）ごとの内訳。 -->
+    <section class="stats-section">
+        <h3 class="stats-section-title">優先度別の内訳</h3>
+        <!-- 棒グラフ本体はJS側（renderPriorityBreakdown）で動的に組み立てる。
+             CSSのみで表現する簡易的な横棒グラフ（.stats-bar-row等）を使う。 -->
+        <div id="stats-priority-breakdown" class="stats-bar-list"></div>
+    </section>
+
+    <!-- 直近8週間の週ごとの完了数。 -->
+    <section class="stats-section">
+        <h3 class="stats-section-title">週ごとの完了数（直近8週間）</h3>
+        <!-- 縦棒グラフ本体はJS側（renderWeeklyCompletions）で動的に組み立てる。 -->
+        <div id="stats-weekly-chart" class="stats-weekly-chart"></div>
+    </section>
+
+    <!-- 締め切りが近い/超過している未完了タスクの分布（2026-12-17、ユーザー指示により追加）。
+         完了済みタスクは対象外。超過・本日期限の2区分だけは、件数グラフの下に具体的な
+         タスク名も一覧表示し、「何をすべきか」が一目で分かるようにする。 -->
+    <section class="stats-section">
+        <h3 class="stats-section-title">締め切り状況</h3>
+        <!-- 横棒グラフ本体はJS側（renderDeadlineBreakdown）で動的に組み立てる。 -->
+        <div id="stats-deadline-breakdown" class="stats-bar-list"></div>
+
+        <!-- 期限超過・本日期限のタスク名一覧。該当タスクが無ければJS側で非表示にする。 -->
+        <div id="stats-overdue-list-section" class="stats-deadline-list-section" hidden>
+            <h4 class="stats-deadline-list-title">期限が超過しているタスク</h4>
+            <ul id="stats-overdue-list" class="stats-deadline-list"></ul>
+        </div>
+        <div id="stats-today-list-section" class="stats-deadline-list-section" hidden>
+            <h4 class="stats-deadline-list-title">本日が期限のタスク</h4>
+            <ul id="stats-today-list" class="stats-deadline-list"></ul>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="/js/api.js?v=@StaticVersion.GetVersion("js/api.js")"></script>
+    <script src="/js/header.js?v=@StaticVersion.GetVersion("js/header.js")"></script>
+    <script src="/js/stats.js?v=@StaticVersion.GetVersion("js/stats.js")"></script>
+}

@@ -63,6 +63,7 @@ public class TasksController : ControllerBase
         CategoryId = task.CategoryId,
         CategoryName = task.Category?.Name,
         Priority = task.Priority,
+        RecurringTaskId = task.RecurringTaskId,
     };
 
     /// <summary>
@@ -253,7 +254,19 @@ public class TasksController : ControllerBase
 
         if (root.TryGetProperty("is_done", out var isDoneElement) && isDoneElement.ValueKind != JsonValueKind.Null)
         {
-            task.IsDone = isDoneElement.GetBoolean();
+            var newIsDone = isDoneElement.GetBoolean();
+            // 未完了→完了に変わった瞬間の日時だけをCompletedAtに記録する（タスク統計画面の
+            // 「週ごとの完了数」で使う。完了→未完了に戻した場合はnullに戻し、再度完了にしたときに
+            // 新しい日時で上書きされるようにする。2026-12-17、ユーザー指示により追加）。
+            if (newIsDone && !task.IsDone)
+            {
+                task.CompletedAt = DateTime.UtcNow;
+            }
+            else if (!newIsDone)
+            {
+                task.CompletedAt = null;
+            }
+            task.IsDone = newIsDone;
         }
 
         // 優先度（"high"/"medium"/"low"の文字列。2026-12-17、ユーザー指示により追加）。

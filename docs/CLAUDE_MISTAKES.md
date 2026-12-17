@@ -347,6 +347,37 @@ ASP.NET Coreのモデルバインダーが混同し、リクエストボディ�
 
 ---
 
+## 14. テスト環境(InMemoryプロバイダー)でカスケード削除が効かない（Includeし忘れ）
+
+**何が起きたか**
+繰り返しタスク機能で、繰り返し設定(`RecurringTask`)を削除すると生成済みのタスクも
+カスケード削除される設計（`AppDbContext`で`OnDelete(DeleteBehavior.Cascade)`を設定済み）
+だったが、テスト（`RecurringTasksTests.DeleteRecurringTask_CascadeDeletesGeneratedTasks`）が
+失敗し、削除後もタスクが3件残ってしまった。
+
+**原因**
+`RecurringTasksController.DeleteRecurringTask`で、削除対象を`_db.RecurringTasks.FindAsync(id)`
+だけで取得しており、紐づく`Tasks`ナビゲーションをIncludeしていなかった。
+本番で使うSQLite（リレーショナルDB）はDB側の`ON DELETE CASCADE`制約で物理的に削除されるため
+問題ないが、テストで使う`Microsoft.EntityFrameworkCore.InMemory`プロバイダーは
+DB制約を持たず、**EF Coreの変更追跡に読み込まれている（trackingされている）エンティティ**に
+対してのみカスケード削除を計算する。そのため、子エンティティ（この場合はTasks）を
+Includeせずに親だけ削除すると、InMemory環境では子が削除されずに残ってしまう。
+
+**対策・今後の指示例**
+削除時に`.Include(r => r.Tasks)`を追加し、削除対象の読み込み時点で子エンティティも
+変更追跡に乗せるようにして解決した。
+今後、「削除すると紐づく別テーブルのレコードもカスケード削除される」設計をする際は、
+本番（リレーショナルDB）とテスト（InMemory）で挙動が一致するよう、削除対象を取得する
+クエリで紐づくナビゲーションを明示的にIncludeすること。
+
+> 「カスケード削除を設定したエンティティを削除するコントローラーを書くときは、
+> 削除対象を取得するクエリで、カスケード削除したいナビゲーションプロパティを
+> 必ずIncludeして。InMemoryプロバイダー（テスト環境）はDB制約ではなく
+> 変更追跡済みのエンティティに対してしかカスケード削除を計算しないため」
+
+---
+
 ## 今後の運用
 
 - **このファイルは、ユーザーがClaude Codeへの指示を書く際に先回りで注意点を伝えるための資料。**

@@ -47,4 +47,19 @@ public class Task
 
     // 最終更新日時。タスクの内容を編集するたびにコントローラー側で更新する。
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    // 完了にした日時。未完了の間はnull。IsDoneがfalse→trueに変わったタイミングで
+    // コントローラー側がセットし、true→falseに戻すとnullに戻す（タスク統計画面の
+    // 「週ごとの完了数」集計で使う。UpdatedAtはタイトル編集等でも更新されてしまい
+    // 「完了にした日」としては不正確なため、専用の列として2026-12-17、ユーザー指示により追加）。
+    public DateTime? CompletedAt { get; set; }
+
+    // このタスクが繰り返しタスクから自動生成されたものである場合、元になった
+    // RecurringTaskのID。手動で作られた通常のタスクはnullのまま（2026-12-17、
+    // ユーザー指示により繰り返しタスク機能を追加した際に追加。Models/RecurringTask.cs参照。
+    // 繰り返し設定（RecurringTask）を削除すると、ここが紐づく生成済みタスクも
+    // カスケード削除される。各タスクの完了/未完了・編集・削除自体は、通常のタスクと
+    // 全く同じ操作（TasksController）で個別に行える想定）。
+    public int? RecurringTaskId { get; set; }
+    public RecurringTask? RecurringTaskTemplate { get; set; }
 }
