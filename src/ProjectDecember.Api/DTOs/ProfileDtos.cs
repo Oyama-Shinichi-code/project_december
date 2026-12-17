@@ -33,6 +33,22 @@ public class ProfileWorkHistoryItem
     public string? LanguagesAndTools { get; set; }
 }
 
+/// <summary>1件の学歴（表示・更新共通）。</summary>
+public class ProfileEducationItem
+{
+    public DateOnly? OccurredOn { get; set; }
+    public string SchoolName { get; set; } = string.Empty;
+    public string EventType { get; set; } = string.Empty;
+}
+
+/// <summary>1件の職歴（表示・更新共通）。</summary>
+public class ProfileEmploymentItem
+{
+    public DateOnly? OccurredOn { get; set; }
+    public string CompanyName { get; set; } = string.Empty;
+    public string EventType { get; set; } = string.Empty;
+}
+
 /// <summary>プロフィール取得APIのレスポンス全体。</summary>
 public class ProfileResponse
 {
@@ -60,6 +76,8 @@ public class ProfileResponse
     public List<ProfileSkillItem> Skills { get; set; } = new();
     public List<ProfileCertificationItem> Certifications { get; set; } = new();
     public List<ProfileWorkHistoryItem> WorkHistories { get; set; } = new();
+    public List<ProfileEducationItem> Educations { get; set; } = new();
+    public List<ProfileEmploymentItem> Employments { get; set; } = new();
 }
 
 /// <summary>プロフィール更新APIのリクエストボディ。全項目を毎回まとめて送信して丸ごと上書きする。</summary>
@@ -83,4 +101,6 @@ public class ProfileUpdateRequest
     public List<ProfileSkillItem> Skills { get; set; } = new();
     public List<ProfileCertificationItem> Certifications { get; set; } = new();
     public List<ProfileWorkHistoryItem> WorkHistories { get; set; } = new();
+    public List<ProfileEducationItem> Educations { get; set; } = new();
+    public List<ProfileEmploymentItem> Employments { get; set; } = new();
 }

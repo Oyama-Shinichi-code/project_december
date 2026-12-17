@@ -66,6 +66,12 @@ public class ProfileController : ControllerBase
                     LanguagesAndTools = w.LanguagesAndTools,
                 })
                 .ToList(),
+            Educations = profile.Educations
+                .Select(e => new ProfileEducationItem { OccurredOn = e.OccurredOn, SchoolName = e.SchoolName, EventType = e.EventType })
+                .ToList(),
+            Employments = profile.Employments
+                .Select(e => new ProfileEmploymentItem { OccurredOn = e.OccurredOn, CompanyName = e.CompanyName, EventType = e.EventType })
+                .ToList(),
         };
     }
 
@@ -103,6 +109,8 @@ public class ProfileController : ControllerBase
             .Include(p => p.Skills)
             .Include(p => p.Certifications)
             .Include(p => p.WorkHistories)
+            .Include(p => p.Educations)
+            .Include(p => p.Employments)
             .FirstOrDefaultAsync(p => p.UserId == currentUser.Id);
 
         // まだプロフィールを作成していないユーザーには、空のプロフィールを返す
@@ -134,6 +142,8 @@ public class ProfileController : ControllerBase
             .Include(p => p.Skills)
             .Include(p => p.Certifications)
             .Include(p => p.WorkHistories)
+            .Include(p => p.Educations)
+            .Include(p => p.Employments)
             .FirstOrDefaultAsync(p => p.UserId == currentUser.Id);
 
         if (profile is null)
@@ -185,6 +195,18 @@ public class ProfileController : ControllerBase
                 HardwareOsDb = item.HardwareOsDb,
                 LanguagesAndTools = item.LanguagesAndTools,
             });
+        }
+
+        profile.Educations.Clear();
+        foreach (var item in body.Educations)
+        {
+            profile.Educations.Add(new ProfileEducation { OccurredOn = item.OccurredOn, SchoolName = item.SchoolName, EventType = item.EventType });
+        }
+
+        profile.Employments.Clear();
+        foreach (var item in body.Employments)
+        {
+            profile.Employments.Add(new ProfileEmployment { OccurredOn = item.OccurredOn, CompanyName = item.CompanyName, EventType = item.EventType });
         }
 
         await _db.SaveChangesAsync();

@@ -1,7 +1,7 @@
 @* === このファイルについて ===
    URL "/profile" のプロフィール（スキルシート）画面。
    旧来Excelで管理していたスキルシートをWeb上で見やすく登録・編集できるようにしたページ。
-   タブ（基本情報／自己PR・希望／スキル／資格／作業経歴）で項目を分割して表示し、
+   タブ（基本情報／自己PR・希望／スキル／資格／学歴・職歴／作業経歴）で項目を分割して表示し、
    普段は読み取り専用の「表示モード」、「編集する」ボタンを押すと「編集モード」に切り替わる
    （画面の作り込みはjs/profile.js側で行う。このファイルはHTMLの骨組みとテンプレートのみ）。 *@
 @page "/profile"
@@ -30,6 +30,7 @@
         <button type="button" class="profile-tab-button" data-tab="pr">自己PR・希望</button>
         <button type="button" class="profile-tab-button" data-tab="skills">スキル</button>
         <button type="button" class="profile-tab-button" data-tab="certifications">資格</button>
+        <button type="button" class="profile-tab-button" data-tab="education">学歴・職歴</button>
         <button type="button" class="profile-tab-button" data-tab="work-histories">作業経歴</button>
     </div>
 
@@ -133,6 +134,37 @@
         <button type="button" id="profile-add-certification-button" class="profile-add-row-button" hidden>＋ 資格を追加</button>
     </section>
 
+    <!-- ==== 学歴・職歴タブ ==== -->
+    <section class="profile-tab-panel" data-tab-panel="education">
+        <h3>学歴</h3>
+        <table class="profile-list-table">
+            <thead>
+                <tr>
+                    <th>年月</th>
+                    <th>学校名</th>
+                    <th>区分</th>
+                    <th class="profile-list-edit-only" hidden></th>
+                </tr>
+            </thead>
+            <tbody id="profile-education-list"></tbody>
+        </table>
+        <button type="button" id="profile-add-education-button" class="profile-add-row-button" hidden>＋ 学歴を追加</button>
+
+        <h3 class="profile-section-spacer">職歴</h3>
+        <table class="profile-list-table">
+            <thead>
+                <tr>
+                    <th>年月</th>
+                    <th>会社名</th>
+                    <th>区分</th>
+                    <th class="profile-list-edit-only" hidden></th>
+                </tr>
+            </thead>
+            <tbody id="profile-employment-list"></tbody>
+        </table>
+        <button type="button" id="profile-add-employment-button" class="profile-add-row-button" hidden>＋ 職歴を追加</button>
+    </section>
+
     <!-- ==== 作業経歴タブ ==== -->
     <section class="profile-tab-panel" data-tab-panel="work-histories">
         <table class="profile-list-table profile-work-history-table">
@@ -185,6 +217,49 @@
 
         <td class="profile-field-view-cell"></td>
         <td class="profile-field-edit-cell" hidden><input type="text" class="profile-wh-tools" maxlength="200"></td>
+
+        <td class="profile-list-edit-only" hidden><button type="button" class="profile-remove-row-button">削除</button></td>
+    </tr>
+</template>
+
+<!-- 学歴1行分のテンプレート -->
+<template id="profile-education-row-template">
+    <tr>
+        <td class="profile-field-view-cell"></td>
+        <td class="profile-field-edit-cell" hidden><input type="month" class="profile-edu-occurred-on"></td>
+
+        <td class="profile-field-view-cell"></td>
+        <td class="profile-field-edit-cell" hidden><input type="text" class="profile-edu-school-name" maxlength="100" placeholder="学校名"></td>
+
+        <td class="profile-field-view-cell"></td>
+        <td class="profile-field-edit-cell" hidden>
+            <select class="profile-edu-event-type">
+                <option value="入学">入学</option>
+                <option value="卒業">卒業</option>
+                <option value="中退">中退</option>
+            </select>
+        </td>
+
+        <td class="profile-list-edit-only" hidden><button type="button" class="profile-remove-row-button">削除</button></td>
+    </tr>
+</template>
+
+<!-- 職歴1行分のテンプレート -->
+<template id="profile-employment-row-template">
+    <tr>
+        <td class="profile-field-view-cell"></td>
+        <td class="profile-field-edit-cell" hidden><input type="month" class="profile-emp-occurred-on"></td>
+
+        <td class="profile-field-view-cell"></td>
+        <td class="profile-field-edit-cell" hidden><input type="text" class="profile-emp-company-name" maxlength="100" placeholder="会社名"></td>
+
+        <td class="profile-field-view-cell"></td>
+        <td class="profile-field-edit-cell" hidden>
+            <select class="profile-emp-event-type">
+                <option value="入社">入社</option>
+                <option value="退社">退社</option>
+            </select>
+        </td>
 
         <td class="profile-list-edit-only" hidden><button type="button" class="profile-remove-row-button">削除</button></td>
     </tr>

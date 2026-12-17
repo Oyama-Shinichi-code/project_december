@@ -34,6 +34,10 @@ const profileCertificationListEl = document.getElementById("profile-certificatio
 const profileWorkHistoryListEl = document.getElementById("profile-work-history-list");
 const profileAddCertificationButton = document.getElementById("profile-add-certification-button");
 const profileAddWorkHistoryButton = document.getElementById("profile-add-work-history-button");
+const profileEducationListEl = document.getElementById("profile-education-list");
+const profileEmploymentListEl = document.getElementById("profile-employment-list");
+const profileAddEducationButton = document.getElementById("profile-add-education-button");
+const profileAddEmploymentButton = document.getElementById("profile-add-employment-button");
 
 // サーバーから取得した最新のプロフィール（キャンセル時に編集前の状態へ戻すために保持しておく）。
 let currentProfile = null;
@@ -111,7 +115,6 @@ function renderSkills(profile) {
         categoryEl.querySelector(".profile-skill-category-title").textContent = category;
 
         const savedSkills = savedByCategory[category] || [];
-        const savedNames = savedSkills.map((s) => s.name);
 
         // マスタの固定項目（チェックボックス＋レベル）。
         const optionsContainer = categoryEl.querySelector(".profile-skill-options");
@@ -177,7 +180,6 @@ function addCertificationRow(cert) {
     const node = template.content.cloneNode(true);
     const row = node.querySelector("tr");
 
-    const dateView = row.children[0].querySelector(".profile-field-view-cell") || row.children[0];
     row.children[0].textContent = cert && cert.acquired_date ? cert.acquired_date : "未登録";
     row.querySelector(".profile-cert-date").value = (cert && cert.acquired_date) || "";
 
@@ -187,6 +189,10 @@ function addCertificationRow(cert) {
     row.querySelector(".profile-remove-row-button").addEventListener("click", () => row.remove());
 
     profileCertificationListEl.appendChild(node);
+    // 追加ボタンは編集モード中にしか押せないが、新しく挿入した行はテンプレート由来の
+    // hidden属性（表示用セルが見える・編集用セルが隠れる状態）のままになっているため、
+    // 現在の編集状態に合わせて表示/非表示を上書きする。
+    applyEditingVisibility();
 }
 
 function renderWorkHistories(profile) {
@@ -220,6 +226,62 @@ function addWorkHistoryRow(wh) {
     row.querySelector(".profile-remove-row-button").addEventListener("click", () => row.remove());
 
     profileWorkHistoryListEl.appendChild(node);
+    // 追加ボタンは編集モード中にしか押せないが、新しく挿入した行はテンプレート由来の
+    // hidden属性のままになっているため、現在の編集状態に合わせて表示/非表示を上書きする。
+    applyEditingVisibility();
+}
+
+function renderEducations(profile) {
+    profileEducationListEl.innerHTML = "";
+    profile.educations.forEach((edu) => addEducationRow(edu));
+}
+
+function renderEmployments(profile) {
+    profileEmploymentListEl.innerHTML = "";
+    profile.employments.forEach((emp) => addEmploymentRow(emp));
+}
+
+function addEducationRow(edu) {
+    const template = document.getElementById("profile-education-row-template");
+    const node = template.content.cloneNode(true);
+    const row = node.querySelector("tr");
+
+    const occurredOn = (edu && edu.occurred_on) || "";
+    row.children[0].textContent = occurredOn || "未登録";
+    // サーバーは"yyyy-MM-dd"形式で返すが、<input type="month">は"yyyy-MM"形式が必要なため切り詰める。
+    row.querySelector(".profile-edu-occurred-on").value = occurredOn ? occurredOn.slice(0, 7) : "";
+
+    row.children[2].textContent = (edu && edu.school_name) || "未登録";
+    row.querySelector(".profile-edu-school-name").value = (edu && edu.school_name) || "";
+
+    row.children[4].textContent = (edu && edu.event_type) || "";
+    row.querySelector(".profile-edu-event-type").value = (edu && edu.event_type) || "入学";
+
+    row.querySelector(".profile-remove-row-button").addEventListener("click", () => row.remove());
+
+    profileEducationListEl.appendChild(node);
+    applyEditingVisibility();
+}
+
+function addEmploymentRow(emp) {
+    const template = document.getElementById("profile-employment-row-template");
+    const node = template.content.cloneNode(true);
+    const row = node.querySelector("tr");
+
+    const occurredOn = (emp && emp.occurred_on) || "";
+    row.children[0].textContent = occurredOn || "未登録";
+    row.querySelector(".profile-emp-occurred-on").value = occurredOn ? occurredOn.slice(0, 7) : "";
+
+    row.children[2].textContent = (emp && emp.company_name) || "未登録";
+    row.querySelector(".profile-emp-company-name").value = (emp && emp.company_name) || "";
+
+    row.children[4].textContent = (emp && emp.event_type) || "";
+    row.querySelector(".profile-emp-event-type").value = (emp && emp.event_type) || "入社";
+
+    row.querySelector(".profile-remove-row-button").addEventListener("click", () => row.remove());
+
+    profileEmploymentListEl.appendChild(node);
+    applyEditingVisibility();
 }
 
 /**
@@ -242,6 +304,8 @@ function applyEditingVisibility() {
     profileCancelButton.hidden = !isEditing;
     profileAddCertificationButton.hidden = !isEditing;
     profileAddWorkHistoryButton.hidden = !isEditing;
+    profileAddEducationButton.hidden = !isEditing;
+    profileAddEmploymentButton.hidden = !isEditing;
 }
 
 /**
@@ -253,6 +317,8 @@ function renderProfile(profile) {
     renderSkills(profile);
     renderCertifications(profile);
     renderWorkHistories(profile);
+    renderEducations(profile);
+    renderEmployments(profile);
 
     profileUpdatedAtEl.textContent = profile.updated_at
         ? `最終更新: ${new Date(profile.updated_at).toLocaleString("ja-JP")}`
@@ -333,7 +399,45 @@ function collectProfileFromForm() {
     });
     result.work_histories = workHistories;
 
+    // 学歴: 学校名が入力されている行だけを対象にする。
+    const educations = [];
+    profileEducationListEl.querySelectorAll("tr").forEach((row) => {
+        const schoolName = row.querySelector(".profile-edu-school-name").value.trim();
+        if (schoolName) {
+            educations.push({
+                // <input type="month">は"yyyy-MM"形式のため、サーバーのDateOnly("yyyy-MM-dd")に
+                // 合わせて1日を補う（年月の粒度で十分なため日付部分は固定値でよい）。
+                occurred_on: monthInputToDateOnly(row.querySelector(".profile-edu-occurred-on").value),
+                school_name: schoolName,
+                event_type: row.querySelector(".profile-edu-event-type").value,
+            });
+        }
+    });
+    result.educations = educations;
+
+    // 職歴: 会社名が入力されている行だけを対象にする。
+    const employments = [];
+    profileEmploymentListEl.querySelectorAll("tr").forEach((row) => {
+        const companyName = row.querySelector(".profile-emp-company-name").value.trim();
+        if (companyName) {
+            employments.push({
+                occurred_on: monthInputToDateOnly(row.querySelector(".profile-emp-occurred-on").value),
+                company_name: companyName,
+                event_type: row.querySelector(".profile-emp-event-type").value,
+            });
+        }
+    });
+    result.employments = employments;
+
     return result;
+}
+
+/**
+ * <input type="month">の値（"yyyy-MM"、未入力なら空文字）を、
+ * サーバー側DateOnlyの形式（"yyyy-MM-dd"）に変換する。日付部分は1日固定でよい（年月の粒度のため）。
+ */
+function monthInputToDateOnly(monthValue) {
+    return monthValue ? `${monthValue}-01` : null;
 }
 
 // 「編集する」ボタン: 編集モードに切り替える。
@@ -374,6 +478,8 @@ profileSaveButton.addEventListener("click", async () => {
 // 「＋ 資格を追加」「＋ 作業経歴を追加」ボタン: 空の行を1件追加する。
 profileAddCertificationButton.addEventListener("click", () => addCertificationRow(null));
 profileAddWorkHistoryButton.addEventListener("click", () => addWorkHistoryRow(null));
+profileAddEducationButton.addEventListener("click", () => addEducationRow(null));
+profileAddEmploymentButton.addEventListener("click", () => addEmploymentRow(null));
 
 /**
  * 画面初期化。未ログインならログイン画面に飛ばし、ログイン済みならプロフィールを取得して描画する。

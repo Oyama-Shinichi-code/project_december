@@ -60,8 +60,10 @@ public class Profile
     // 最終更新日時。編集のたびに更新する（UTC統一）。
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
-    // このプロフィールに紐づくスキル・資格・作業経歴（複数件）。
+    // このプロフィールに紐づくスキル・資格・作業経歴・学歴・職歴（複数件）。
     public List<ProfileSkill> Skills { get; set; } = new();
     public List<ProfileCertification> Certifications { get; set; } = new();
     public List<ProfileWorkHistory> WorkHistories { get; set; } = new();
+    public List<ProfileEducation> Educations { get; set; } = new();
+    public List<ProfileEmployment> Employments { get; set; } = new();
 }

@@ -34,10 +34,12 @@ public class AppDbContext : DbContext
     // Profiles（スキルシート本体）テーブルへのアクセス窓口。
     public DbSet<Profile> Profiles => Set<Profile>();
 
-    // プロフィールに紐づくスキル・資格・作業経歴（いずれも1プロフィールに対して複数件）。
+    // プロフィールに紐づくスキル・資格・作業経歴・学歴・職歴（いずれも1プロフィールに対して複数件）。
     public DbSet<ProfileSkill> ProfileSkills => Set<ProfileSkill>();
     public DbSet<ProfileCertification> ProfileCertifications => Set<ProfileCertification>();
     public DbSet<ProfileWorkHistory> ProfileWorkHistories => Set<ProfileWorkHistory>();
+    public DbSet<ProfileEducation> ProfileEducations => Set<ProfileEducation>();
+    public DbSet<ProfileEmployment> ProfileEmployments => Set<ProfileEmployment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -109,6 +111,20 @@ public class AppDbContext : DbContext
             .HasOne(w => w.Profile)
             .WithMany(p => p.WorkHistories)
             .HasForeignKey(w => w.ProfileId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Profile:ProfileEducation = 1:多。プロフィールを削除すると紐づく学歴も自動的に削除される。
+        modelBuilder.Entity<ProfileEducation>()
+            .HasOne(e => e.Profile)
+            .WithMany(p => p.Educations)
+            .HasForeignKey(e => e.ProfileId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Profile:ProfileEmployment = 1:多。プロフィールを削除すると紐づく職歴も自動的に削除される。
+        modelBuilder.Entity<ProfileEmployment>()
+            .HasOne(e => e.Profile)
+            .WithMany(p => p.Employments)
+            .HasForeignKey(e => e.ProfileId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

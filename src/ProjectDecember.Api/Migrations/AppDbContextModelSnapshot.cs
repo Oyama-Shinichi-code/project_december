@@ -123,6 +123,64 @@ namespace ProjectDecember.Api.Migrations
                     b.ToTable("ProfileCertifications");
                 });
 
+            modelBuilder.Entity("ProjectDecember.Api.Models.ProfileEducation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("OccurredOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProfileId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("SchoolName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProfileId");
+
+                    b.ToTable("ProfileEducations");
+                });
+
+            modelBuilder.Entity("ProjectDecember.Api.Models.ProfileEmployment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CompanyName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("OccurredOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProfileId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProfileId");
+
+                    b.ToTable("ProfileEmployments");
+                });
+
             modelBuilder.Entity("ProjectDecember.Api.Models.ProfileSkill", b =>
                 {
                     b.Property<int>("Id")
@@ -295,6 +353,28 @@ namespace ProjectDecember.Api.Migrations
                     b.Navigation("Profile");
                 });
 
+            modelBuilder.Entity("ProjectDecember.Api.Models.ProfileEducation", b =>
+                {
+                    b.HasOne("ProjectDecember.Api.Models.Profile", "Profile")
+                        .WithMany("Educations")
+                        .HasForeignKey("ProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Profile");
+                });
+
+            modelBuilder.Entity("ProjectDecember.Api.Models.ProfileEmployment", b =>
+                {
+                    b.HasOne("ProjectDecember.Api.Models.Profile", "Profile")
+                        .WithMany("Employments")
+                        .HasForeignKey("ProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Profile");
+                });
+
             modelBuilder.Entity("ProjectDecember.Api.Models.ProfileSkill", b =>
                 {
                     b.HasOne("ProjectDecember.Api.Models.Profile", "Profile")
@@ -343,6 +423,10 @@ namespace ProjectDecember.Api.Migrations
             modelBuilder.Entity("ProjectDecember.Api.Models.Profile", b =>
                 {
                     b.Navigation("Certifications");
+
+                    b.Navigation("Educations");
+
+                    b.Navigation("Employments");
 
                     b.Navigation("Skills");
 

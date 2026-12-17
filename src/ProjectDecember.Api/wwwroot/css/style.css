@@ -739,3 +739,8 @@ form button:hover {
     cursor: pointer;
     font-size: 12px;
 }
+
+/* 学歴・職歴タブで「学歴」表と「職歴」表の間に余白を入れる見出し。 */
+.profile-section-spacer {
+    margin-top: 24px;
+}

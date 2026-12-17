@@ -93,6 +93,14 @@ public class ProfileTests : IClassFixture<CustomWebApplicationFactory>
                     languages_and_tools = "C#, ASP.NET Core",
                 },
             },
+            educations = new[]
+            {
+                new { occurred_on = "2010-04-01", school_name = "XX高等学校", event_type = "入学" },
+            },
+            employments = new[]
+            {
+                new { occurred_on = "2015-04-01", company_name = "XX株式会社", event_type = "入社" },
+            },
         };
 
         var updateResponse = await client.PutAsJsonAsync("/api/profile", updateRequest);
@@ -114,6 +122,14 @@ public class ProfileTests : IClassFixture<CustomWebApplicationFactory>
 
         Assert.Equal(1, body.GetProperty("work_histories").GetArrayLength());
         Assert.Equal("PL", body.GetProperty("work_histories")[0].GetProperty("role").GetString());
+
+        Assert.Equal(1, body.GetProperty("educations").GetArrayLength());
+        Assert.Equal("XX高等学校", body.GetProperty("educations")[0].GetProperty("school_name").GetString());
+        Assert.Equal("入学", body.GetProperty("educations")[0].GetProperty("event_type").GetString());
+
+        Assert.Equal(1, body.GetProperty("employments").GetArrayLength());
+        Assert.Equal("XX株式会社", body.GetProperty("employments")[0].GetProperty("company_name").GetString());
+        Assert.Equal("入社", body.GetProperty("employments")[0].GetProperty("event_type").GetString());
     }
 
     [Fact]

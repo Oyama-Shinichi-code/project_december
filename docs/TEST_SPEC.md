@@ -136,6 +136,10 @@ dotnet test ProjectDecember.sln
 （詳細はModels/Profile.cs, ProfileSkill.cs, ProfileCertification.cs, ProfileWorkHistory.cs参照）。
 更新APIは部分更新ではなく「全項目まとめて上書き」方式（スキル等は一旦全削除して作り直す）。
 
+2026-12-17、学歴（入学・卒業等の年月＋学校名＋区分）・職歴（会社単位の入退社履歴）を
+複数件登録できる「学歴・職歴」タブを追加した（`ProfileEducation`, `ProfileEmployment`）。
+いずれも案件単位の実績を記録する既存の「作業経歴」（`ProfileWorkHistory`）とは別管理。
+
 | テスト名 | 確認している仕様 |
 |---|---|
 | `GetProfile_RequiresLogin` | 未ログイン状態でプロフィールを取得（`GET /api/profile`）しようとすると401エラーになる。 |
@@ -143,6 +147,9 @@ dotnet test ProjectDecember.sln
 | `UpdateProfile_ThenGet_ReturnsSavedValues` | 基本情報・スキル・資格・作業経歴を保存（`PUT /api/profile`）すると、取得結果に反映される。生年月日から年齢が計算されて返る。 |
 | `UpdateProfile_Twice_ReplacesSkillsEntirely` | 2回目の更新では、1回目に登録したスキルが残らず完全に置き換わる（「全件まとめて上書き」方式の検証）。 |
 | `Profile_IsIsolatedPerUser` | 他人が保存したプロフィールの内容が見えない（ユーザーごとに独立している）。 |
+
+`UpdateProfile_ThenGet_ReturnsSavedValues`では、学歴（`educations`）・職歴（`employments`）を
+含めて保存すると、学校名・会社名・区分（入学/卒業、入社/退社）が取得結果に反映されることも確認している。
 
 ### このコードから分かる仕様（補足）
 - プロフィールはUserIdを主キーとして共有する1:1の関係（`Profile.UserId`がEF Core上の主キー兼外部キー）。
