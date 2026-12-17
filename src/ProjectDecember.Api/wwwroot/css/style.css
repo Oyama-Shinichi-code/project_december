@@ -669,6 +669,13 @@ form button:hover {
     padding: 4px 10px;
 }
 
+/* 「言語」カテゴリの日本語/英語の間で強制改行するための要素（profile.jsが挿入する）。
+   flex-basis: 100%の空要素をflexコンテナに挟むと、その後ろの項目は次の行に送られる。 */
+.profile-skill-options-break {
+    flex-basis: 100%;
+    height: 0;
+}
+
 .profile-skill-custom-list {
     margin-top: 8px;
     display: flex;

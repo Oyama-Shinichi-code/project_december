@@ -55,6 +55,7 @@ public class ProfileResponse
 {
     public string? FuriganaName { get; set; }
     public string? FullName { get; set; }
+    public string? Email { get; set; }
     public string? Gender { get; set; }
     public DateOnly? BirthDate { get; set; }
 
@@ -73,7 +74,11 @@ public class ProfileResponse
 
     public string? SelfPr { get; set; }
     public string? HobbiesAndSkills { get; set; }
-    public string? Request { get; set; }
+    public string? DesiredWorkStyle { get; set; }
+    public string? DesiredCommuteTime { get; set; }
+    public string? DesiredWorkContent { get; set; }
+    public string? DesiredEnvironment { get; set; }
+    public string? RequestFreeText { get; set; }
 
     public DateTime? UpdatedAt { get; set; }
 
@@ -89,6 +94,7 @@ public class ProfileUpdateRequest
 {
     public string? FuriganaName { get; set; }
     public string? FullName { get; set; }
+    public string? Email { get; set; }
     public string? Gender { get; set; }
     public DateOnly? BirthDate { get; set; }
     public string? Address { get; set; }
@@ -103,7 +109,11 @@ public class ProfileUpdateRequest
 
     public string? SelfPr { get; set; }
     public string? HobbiesAndSkills { get; set; }
-    public string? Request { get; set; }
+    public string? DesiredWorkStyle { get; set; }
+    public string? DesiredCommuteTime { get; set; }
+    public string? DesiredWorkContent { get; set; }
+    public string? DesiredEnvironment { get; set; }
+    public string? RequestFreeText { get; set; }
 
     public List<ProfileSkillItem> Skills { get; set; } = new();
     public List<ProfileCertificationItem> Certifications { get; set; } = new();

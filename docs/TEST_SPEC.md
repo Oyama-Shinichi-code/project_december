@@ -90,6 +90,13 @@ dotnet test ProjectDecember.sln
 | `PromoteThenDemote_ChangesRole` | 管理者が他ユーザーを昇格（`POST /api/admin/users/{id}/promote`）するとAdminになり、降格（`POST /api/admin/users/{id}/demote`）するとMemberに戻る。 |
 | `InitialAdmin_CannotBeDeleted` | 固定の初期管理者(`master_admin`)は、本人が正しいパスワードで`DELETE /api/auth/me`を呼んでも403になり削除されない。 |
 | `InitialAdmin_CannotBeDemoted` | 固定の初期管理者(`master_admin`)に対して降格API（`POST /api/admin/users/{id}/demote`）を呼んでも403になりRoleが変わらない。 |
+| `GetUserProfile_AsNonAdmin_Returns403` | 一般メンバーが他ユーザーのプロフィール閲覧API（`GET /api/admin/users/{id}/profile`）を呼ぶと403になる。 |
+| `GetUserProfile_AsAdmin_ReturnsTargetUsersProfile` | 管理者としてログインすれば、対象ユーザーが保存したプロフィールの内容（`profile`）とユーザー名（`username`）が取得できる。 |
+
+**2026-12-17追加: 管理者による他ユーザーのプロフィール閲覧機能（読み取り専用）。**
+`/admin/users`画面のユーザー名リンクから`/profile?userId={id}`に遷移すると、`GET /api/admin/users/{id}/profile`
+（管理者専用）を使ってそのユーザーのプロフィールを表示専用で閲覧できる。更新用APIは用意しておらず、
+画面側（`js/profile.js`）でも「編集する」ボタン自体を表示しない（＝管理者が他人のプロフィールを書き換える手段が無い）。
 
 ### このコードから分かる仕様（補足）
 - 初期管理者のユーザー名は`master_admin`固定（`Models/User.cs`の`InitialAdminUsername`定数）。乱数生成はしておらず、チーム全員の環境で同じユーザー名の管理者が必ず存在する。

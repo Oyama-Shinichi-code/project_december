@@ -27,6 +27,9 @@ public class Profile
     [MaxLength(50)]
     public string? FullName { get; set; } // 氏名
 
+    [MaxLength(200)]
+    public string? Email { get; set; } // メールアドレス（2026-12-17追加、ユーザー指示）
+
     // 性別は固定の選択肢にせず自由記述にしている（多様な回答を妨げないため）。
     [MaxLength(20)]
     public string? Gender { get; set; }
@@ -66,7 +69,14 @@ public class Profile
     // ---- 自己PR・希望 ----
     public string? SelfPr { get; set; } // 自己PR
     public string? HobbiesAndSkills { get; set; } // 趣味・特技など
-    public string? Request { get; set; } // 本人希望記入欄
+
+    // 本人希望記入欄。2026-12-17に単一の自由記述欄から5項目へ分割した
+    // （ユーザー指示により、希望内容を項目ごとに整理して書けるようにするため）。
+    public string? DesiredWorkStyle { get; set; } // 勤務形態（例: 常駐/リモート可否など）の希望
+    public string? DesiredCommuteTime { get; set; } // 通勤時間の希望
+    public string? DesiredWorkContent { get; set; } // 業務内容の希望
+    public string? DesiredEnvironment { get; set; } // 使用環境（言語・OS等）の希望
+    public string? RequestFreeText { get; set; } // 上記に当てはまらない自由記述
 
     // 最終更新日時。編集のたびに更新する（UTC統一）。
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

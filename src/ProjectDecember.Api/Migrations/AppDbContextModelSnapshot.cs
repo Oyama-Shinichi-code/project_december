@@ -58,8 +58,24 @@ namespace ProjectDecember.Api.Migrations
                     b.Property<int?>("DependentsCount")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("DesiredCommuteTime")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DesiredEnvironment")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DesiredWorkContent")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DesiredWorkStyle")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Education")
                         .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("FullName")
@@ -95,7 +111,7 @@ namespace ProjectDecember.Api.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Request")
+                    b.Property<string>("RequestFreeText")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("SelfPr")

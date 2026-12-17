@@ -9,14 +9,19 @@
 //   2. 「保存する」を押すと、画面上の全フィールドを1つのJSON（ProfileUpdateRequestの形）に
 //      まとめてPUT /api/profile に送る（部分更新ではなく丸ごと上書き）
 //   3. 保存成功後は表示モードに戻り、サーバーから返った最新値で再描画する
+//
+// 管理者による他ユーザー閲覧（2026-12-17追加）:
+//   URLに "?userId=数字" が付いている場合は「他ユーザーのプロフィールを閲覧するモード」になる。
+//   この場合は api.getUserProfile(userId)（AdminController.GetUserProfile、管理者専用・読み取り専用）
+//   を使って取得し、「編集する」ボタン自体を表示しない（＝常に表示モードのみで、保存APIも呼ばない）。
 
 // 元のExcelスキルシートにあった固定スキル項目（カテゴリごとのマスタ）。
 // フロントエンド側だけの定義であり、ユーザーがチェックしたものだけがDBに保存される
 // （マスタに無い技術は「その他を追加」から自由入力できる）。
 const PROFILE_SKILL_CATEGORIES = [
     { category: "環境（OS等）", options: ["Windows", "Linux", "AIX", "Mac OS", "HP-UX", "MVS"] },
-    { category: "開発言語", options: ["C#", "Java", "ASP.NET", "VB.NET", "Access", "C"] },
-    { category: "DB", options: ["SQL Server", "Oracle", "MySQL", "DB2", "HiRDB"] },
+    { category: "開発言語", options: ["C#", "Java", "ASP.NET", "VB.NET", "JavaScript", "C"] },
+    { category: "DB", options: ["SQL Server", "Oracle", "MySQL", "DB2", "HiRDB", "Access"] },
     { category: "ツール・パッケージ等", options: ["Visual Studio", "Eclipse", "IntelliJ idea", "Dynamics AX", "SharePoint", "SAP"] },
     { category: "その他", options: ["XML", "PHP", "JSP", "Delphi", "HTML", "C++"] },
     { category: "言語", options: ["日本語：読み", "日本語：書き", "日本語：会話", "英語：読み", "英語：書き", "英語：会話"] },
@@ -42,6 +47,11 @@ const profileAddEmploymentButton = document.getElementById("profile-add-employme
 // サーバーから取得した最新のプロフィール（キャンセル時に編集前の状態へ戻すために保持しておく）。
 let currentProfile = null;
 let isEditing = false;
+
+// URLクエリパラメータ"userId"を見て、管理者による他ユーザー閲覧モードかどうかを判定する。
+// 例: /profile?userId=3 ならユーザーID=3のプロフィールを読み取り専用で表示する。
+const viewingUserId = new URLSearchParams(window.location.search).get("userId");
+const isViewOnlyMode = viewingUserId !== null;
 
 // ---- タブ切り替え ----
 document.querySelectorAll(".profile-tab-button").forEach((button) => {
@@ -132,7 +142,16 @@ function renderSkills(profile) {
 
         // マスタの固定項目（チェックボックス＋レベル）。
         const optionsContainer = categoryEl.querySelector(".profile-skill-options");
-        options.forEach((optionName) => {
+        options.forEach((optionName, index) => {
+            // 「言語」カテゴリは日本語3項目・英語3項目の順で並んでいるため、
+            // 4項目目（英語の先頭）の直前に改行用の要素を挟んで、
+            // 「上段：日本語、下段：英語」の2行にまとめて見やすくする。
+            if (category === "言語" && index === 3) {
+                const breakEl = document.createElement("div");
+                breakEl.className = "profile-skill-options-break";
+                optionsContainer.appendChild(breakEl);
+            }
+
             const optionNode = optionTemplate.content.cloneNode(true);
             const label = optionNode.querySelector(".profile-skill-option");
             const checkbox = optionNode.querySelector(".profile-skill-option-checkbox");
@@ -316,7 +335,10 @@ function applyEditingVisibility() {
         el.disabled = !isEditing;
     });
 
-    profileEditButton.hidden = isEditing;
+    // 他ユーザー閲覧モード（isViewOnlyMode）では、isEditingの値に関わらず常に「編集する」ボタンを隠す
+    // （このelseが無いと、renderSkills等の描画処理経由でapplyEditingVisibility()が呼ばれるたびに
+    // 「isEditing=falseだから表示する」という通常ロジックで上書きされ、ボタンが復活してしまっていた）。
+    profileEditButton.hidden = isViewOnlyMode ? true : isEditing;
     profileSaveButton.hidden = !isEditing;
     profileCancelButton.hidden = !isEditing;
     profileAddCertificationButton.hidden = !isEditing;
@@ -504,11 +526,33 @@ profileAddEmploymentButton.addEventListener("click", () => addEmploymentRow(null
 
 /**
  * 画面初期化。未ログインならログイン画面に飛ばし、ログイン済みならプロフィールを取得して描画する。
+ * 他ユーザー閲覧モード（isViewOnlyMode）の場合は「編集する」ボタン自体を隠し、
+ * 管理者専用の読み取り専用APIからプロフィールを取得する。
  */
 async function initProfilePage() {
     const meResult = await api.me();
     if (!meResult.ok) {
         window.location.href = "/login";
+        return;
+    }
+
+    if (isViewOnlyMode) {
+        // 他ユーザーの閲覧中は保存・編集の概念が無いため、ボタンごと非表示にする
+        // （hiddenにするだけで、applyEditingVisibility()側の表示切り替えには関与させない）。
+        profileEditButton.hidden = true;
+
+        const result = await api.getUserProfile(viewingUserId);
+        if (!result.ok) {
+            // 管理者でないユーザーが直接URLを叩いた場合もここに来る（403）。
+            const detail = result.data && result.data.detail ? result.data.detail : "プロフィールの取得に失敗しました";
+            profileErrorMessageEl.textContent = detail;
+            profileErrorMessageEl.hidden = false;
+            return;
+        }
+
+        // 見出しに対象ユーザー名を表示し、自分自身のプロフィールと混同しないようにする。
+        document.querySelector(".profile-header h2").textContent = `${result.data.username} さんのプロフィール（閲覧のみ）`;
+        renderProfile(result.data.profile);
         return;
     }
 

@@ -89,6 +89,10 @@ const api = {
     // 指定ユーザーを一般メンバーに降格させる（管理者専用）。AdminController.DemoteToMember に対応。
     demoteUser: (userId) => apiRequest(`/api/admin/users/${userId}/demote`, "POST"),
 
+    // 指定ユーザーのプロフィール（スキルシート）を閲覧する（管理者専用、読み取り専用）。
+    // AdminController.GetUserProfile に対応。
+    getUserProfile: (userId) => apiRequest(`/api/admin/users/${userId}/profile`, "GET"),
+
     // ログイン中ユーザー自身のカテゴリー一覧を取得する。CategoriesController.ListCategories に対応。
     listCategories: () => apiRequest("/api/categories", "GET"),
 

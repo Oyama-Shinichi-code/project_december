@@ -134,4 +134,45 @@ public class AdminController : ControllerBase
             CreatedAt = target.CreatedAt,
         });
     }
+
+    /// <summary>
+    /// 指定したユーザーのプロフィール（スキルシート）を閲覧する（管理者のみ、読み取り専用）。
+    /// メンバー一覧画面（/admin/users）でユーザー名をクリックしたときに使う想定。
+    /// 更新用のAPIは用意していない（管理者が他人のプロフィールを編集することは想定していないため）。
+    /// ProfileController.ToResponse と同じ変換処理を再利用し、応答の形はProfileController.GetMyProfileと揃えている。
+    /// </summary>
+    [HttpGet("users/{userId:int}/profile")]
+    public async System.Threading.Tasks.Task<IActionResult> GetUserProfile(int userId)
+    {
+        var (_, error) = await EnsureAdminAsync();
+        if (error is not null)
+        {
+            return error;
+        }
+
+        var target = await _db.Users.FindAsync(userId);
+        if (target is null)
+        {
+            return NotFound(new { detail = "User not found" });
+        }
+
+        var profile = await _db.Profiles
+            .Include(p => p.Skills)
+            .Include(p => p.Certifications)
+            .Include(p => p.WorkHistories)
+            .Include(p => p.Educations)
+            .Include(p => p.Employments)
+            .FirstOrDefaultAsync(p => p.UserId == userId);
+
+        // まだプロフィールを作成していないユーザーの場合は、空のプロフィールを返す
+        // （ProfileController.GetMyProfileと同じ扱い。「未登録」と区別する必要が無いため）。
+        profile ??= new Profile { UserId = userId };
+
+        var response = ProfileController.ToResponse(profile);
+        return Ok(new AdminUserProfileResponse
+        {
+            Username = target.Username,
+            Profile = response,
+        });
+    }
 }

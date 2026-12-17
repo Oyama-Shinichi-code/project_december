@@ -33,8 +33,14 @@ function buildUserRow(user) {
     const row = fragment.querySelector("tr");
 
     row.querySelector(".admin-user-id").textContent = user.id;
-    row.querySelector(".admin-user-username").textContent = user.username;
     row.querySelector(".admin-user-role").textContent = user.role === ADMIN_USERS_ROLE_VALUE ? "管理者" : "メンバー";
+
+    // ユーザー名をリンクにして、クリックすると管理者用プロフィール閲覧ページ（読み取り専用）に遷移する。
+    const usernameCell = row.querySelector(".admin-user-username");
+    const usernameLink = document.createElement("a");
+    usernameLink.href = `/profile?userId=${user.id}`;
+    usernameLink.textContent = user.username;
+    usernameCell.appendChild(usernameLink);
 
     const promoteButton = row.querySelector(".admin-promote-button");
     const demoteButton = row.querySelector(".admin-demote-button");
