@@ -2,7 +2,7 @@
 
 - project2（個人開発で進めていたプロジェクト）から、二人開発の土台として基礎機能のみを抜き出して作成したプロジェクト。
 - C#(ASP.NET Core 8)で実装。ソリューション: `ProjectDecember.sln`（ルート直下）。本体: `src/ProjectDecember.Api/`。
-  テスト: `tests_dotnet/ProjectDecember.Api.Tests/`（xUnit）。
+  テスト: `tests_dotnet/ProjectDecember.Api.Tests/`（xUnit, 2026-12-17時点で54件全パス）。
 - `dotnet build ProjectDecember.sln` / `dotnet test ProjectDecember.sln` で確認済み。
 - DBはSQLite、EF Coreマイグレーション方式（`Migrate()`）。モデル変更時は必ずマイグレーション追加（CLAUDE.md参照）。
 
@@ -11,8 +11,8 @@
 - GitHub（Public）: https://github.com/Oyama-Shinichi-code/project_december
   - `main`ブランチ: 安定版。`dev`ブランチ: 日常の開発用（基本こちらを更新）。
   - ローカルの作業ブランチは`dev`。もう一人の開発者（GitHubユーザー名: Koba-Asu）と二人体制で稼働中。
-  - 2026-12-17、自分側（プロフィール関連の変更）をコミットした上で`origin/dev`（相方のタスク機能の変更を含む）
-    をマージ。`work_logs/STATUS.md`のみコンフリクトが発生し、本ファイルとして手動で統合済み。
+  - **2026-12-17セッション終了時点、`main`・`dev`・`origin/main`・`origin/dev`は全て同一コミット（`efdefda`）で揃っている。**
+    作業ツリーもクリーン（未コミット変更なし）。次回セッションは`git pull`から始めればよい。
 
 ## 実装済みの主な機能
 
@@ -38,6 +38,15 @@
    - **管理者による他ユーザー閲覧機能（2026-12-17追加）**: `/admin/users`画面でユーザー名をクリックすると
      `/profile?userId={id}`に遷移し、`GET /api/admin/users/{id}/profile`（管理者専用）経由で
      対象ユーザーのプロフィールを読み取り専用で閲覧できる（編集ボタンは表示されない）。
+   - **文字数制限・入力バリデーション整備（2026-12-17追加、このセッションで対応）**:
+     自己PR・本人希望記入欄等の自由記述系に上限1000文字（モデル・DTO両方に`[MaxLength(1000)]`）。
+     上限超過時は「自己PRは1000文字以内で入力してください」のように具体的な項目名付きエラーを
+     画面（`profile.js`）に表示するよう改善（以前は「保存に失敗しました」としか出ず原因不明だった）。
+     長文・改行を含むテキストが横に伸び続けないよう、`profile-field-view`・`profile-list-table`の
+     セルに折り返しCSS（`white-space: pre-wrap`/`overflow-wrap: break-word`等）を追加。
+     数値項目（最寄駅までの時間・扶養家族数）に空文字列が送られると400エラーになり原因不明の
+     保存失敗になっていた不具合を、`Converters/NullableIntLenientConverter.cs`
+     （空文字列もnullとして受け入れるJsonConverter）で修正。ユーザー本人による実機確認済み。
 
 ## 既知の落とし穴（要注意、詳細はdocs/CLAUDE_MISTAKES.md参照）
 
@@ -55,6 +64,13 @@
   全体無効化される（項目11）。
 - タイトル・詳細の文字数制限ロジック（表示幅ベース）は、サーバー側とJS側に同じ判定を**複製**している。
   片方だけ直すとズレるので注意。
+- `[MaxLength]`属性は`Models/`側だけでなく`DTOs/`側（`[FromBody]`で受けるリクエストDTO）にも
+  付けないと、`[ApiController]`の自動バリデーションが働かず文字数制限が効かない
+  （2026-12-17、自由記述系項目が実質無制限に保存できていた問題で判明）。
+- `int?`等の数値型プロパティに、クライアントから空文字列`""`が送られるとSystem.Text.Jsonの標準変換では
+  400エラーになる（「JSON value could not be converted」）。空文字列も許容したい場合は
+  `Converters/NullableIntLenientConverter.cs`のようなカスタムJsonConverterを`[JsonConverter(typeof(...))]`
+  で適用する（2026-12-17、プロフィールの数値項目で実際に発生し原因特定に時間がかかった）。
 - Windows Smart App Control (SAC) が未署名の新規ビルドexeを稀にブロックすることがあるが、再試行で解消する（無効化はしない方針）。
 - **バックグラウンドで`dotnet run`を起動したままビルドし直すと、exe/DLLがロックされてビルド失敗する。** 再ビルド前に
   該当プロセス（`ProjectDecember.Api`）を停止すること。
@@ -65,3 +81,4 @@
 - 将来構想（ユーザー発言ベース）: 管理者による他ユーザープロフィール閲覧機能の次のステップとして、
   それを元にした案件マッチング機能。
 - 次の機能拡張は次回セッションでユーザーと相談して決める（`docs/REQUIREMENTS.md` 6章の拡張候補を参照）。
+- 次回セッション開始時にまずやること: `git pull`（相方の変更が無いか確認）、本STATUS.mdを読む。
