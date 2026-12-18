@@ -410,6 +410,38 @@ CLAUDE.mdのコーディング規約セクションに「新しい.jsファイ�
 
 ---
 
+## 16. 項目1と同じ原因（`hidden`属性と`display`指定の競合）が、既存クラスの流用で再発
+
+**何が起きたか**
+社内設備・備品管理画面（`/equipment`）で、備品の登録フォーム（`#equipment-create-form`）が、
+管理者でログインしたとき以外（一般メンバー）にも表示されたままになっていた。
+`equipment.js`側では`currentUserInfo.role !== EQUIPMENT_ADMIN_ROLE_VALUE`のとき
+`equipmentCreateForm.hidden = true`にする処理自体は正しく書けていた。
+
+**原因**
+`#equipment-create-form`に、タスク新規作成フォーム用の既存クラス`.task-create-form`
+（`display: flex`を指定）をそのまま流用していたが、`.task-create-form[hidden] { display: none; }`
+という上書きルールが用意されていなかったため、`hidden`属性が`display: flex`に負けて
+表示されたままになっていた。これは項目1で既に発生し、CLAUDE.mdにも
+「`hidden`属性で要素を隠す場合、`display`指定のあるクラスには必ず`[hidden] { display: none; }`
+を追加する」という恒久ルールとして明文化済みのパターンだったが、Equipment.cshtml作成時に
+「既存クラスを流用する」という考慮が漏れ、新規クラスを書くときのチェックだけが頭にあり、
+既存クラスを転用する場面でこのルールを再確認しなかったため、同じ不具合を3回目として繰り返した。
+
+**対策・今後の指示例**
+`style.css`に`.task-create-form[hidden] { display: none; }`を追加して解消した。
+CLAUDE.mdの既存ルールの適用範囲を「新しく`display`付きクラスを書くとき」だけでなく
+「既存の`display`付きクラスを、新しい要素に`hidden`属性付きで流用するとき」にも
+明示的に広げる必要がある。
+
+> 「`hidden`属性を使う要素に、既存の（自分で新規作成するのではない）CSSクラスを付ける場合も、
+> そのクラスに`display`指定がないか確認して。あれば`.クラス名[hidden] { display: none; }`が
+> 既に用意されているかをチェックし、無ければ追加して。
+> （過去に`.task-body`、`.modal-overlay`相当の箇所、そして`.task-create-form`の計3回、
+> このチェックを怠って同じ不具合を起こしている）」
+
+---
+
 ## 今後の運用
 
 - **このファイルは、ユーザーがClaude Codeへの指示を書く際に先回りで注意点を伝えるための資料。**

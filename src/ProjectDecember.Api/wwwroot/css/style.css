@@ -188,6 +188,15 @@ form button:hover {
     margin-bottom: 16px;
 }
 
+/* display:flexのままだとhidden属性より優先されてしまうため、明示的に上書きする（CLAUDE.md参照）。
+   2026-12-18、社内設備・備品管理画面の備品登録フォーム(#equipment-create-form)が
+   .task-create-formクラスを流用しており、JS側(equipment.js)でhidden属性を付けても
+   このルールが無いと表示されたままになる不具合が発生したため追加した
+   （管理者以外にもフォームが見えてしまっていた。docs/CLAUDE_MISTAKES.md参照）。 */
+.task-create-form[hidden] {
+    display: none;
+}
+
 /* 各行（task-create-row-main, task-create-row-meta）は横並び。
    狭い画面では折り返す（flex-wrap）ことで入力欄が潰れないようにする。 */
 .task-create-row {
@@ -1525,4 +1534,111 @@ form button:hover {
     /* .task-create-row（display: flex）内のテキストが匿名flexアイテム扱いになり、
        横幅が狭いと折り返されてしまう対策（.task-recurring-toggle-labelと同じ理由）。 */
     white-space: nowrap;
+}
+
+/* 備品の編集フォーム（「編集」ボタンを押したときだけ表示される部分。2026-12-18、
+   ユーザー指示により追加）。タスクの.task-edit-formと同じ考え方のレイアウト。 */
+.equipment-edit-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 10px;
+    /* .equipment-item（display: flex）内で、隣の.equipment-actionsを圧迫せず
+       残りの横幅いっぱいに広がるようにする。 */
+    flex: 1;
+}
+
+/* display:flexのままだとhidden属性より優先されてしまうため、明示的に上書きする
+   （CLAUDE.md参照。.equipment-edit-formは新規に書くクラスなので、ここで最初から
+   このルールも一緒に用意しておく）。 */
+.equipment-edit-form[hidden] {
+    display: none;
+}
+
+.equipment-edit-name-input,
+.equipment-edit-location-input {
+    padding: 6px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 13px;
+    font-family: inherit;
+}
+
+/* ===== 社内ナレッジ管理・Wiki画面（2026-12-18、ユーザー指示により追加） ===== */
+
+/* SharePointサイトを直接開くボタン（リンク）。目立つ位置に置くため、通常のテキストリンクより
+   ボタンらしい見た目にする。 */
+.wiki-site-link-button {
+    display: inline-block;
+    padding: 8px 16px;
+    border: 1px solid #2d6a4f;
+    border-radius: 4px;
+    color: #2d6a4f;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.wiki-site-link-button:hover {
+    background-color: #e6f2ec;
+}
+
+/* A・Bの大見出し単位で区切る。 */
+.wiki-section {
+    margin-top: 24px;
+}
+
+.wiki-section:first-of-type {
+    margin-top: 16px;
+}
+
+.wiki-section h3 {
+    border-bottom: 1px solid #e0e0e0;
+    padding-bottom: 6px;
+}
+
+.wiki-section h4 {
+    margin-top: 20px;
+}
+
+.wiki-section h5,
+.wiki-section h6 {
+    margin-top: 14px;
+    font-size: 14px;
+    color: #444;
+}
+
+/* ">>>>"等、見出しがさらに深い階層になる場合はh6までしか用意していないため、
+   同じ階層の中でさらに細分化したい場合はこのクラスを使う（Wiki.cshtml内の
+   「セキュリティ活動に関連する記録など」配下を参照）。 */
+.wiki-sub-heading {
+    margin: 14px 0 4px 0;
+    font-size: 14px;
+    font-weight: bold;
+    color: #444;
+}
+
+.wiki-sub-heading-indent {
+    margin: 4px 0 4px 16px;
+    font-size: 13px;
+    color: #666;
+}
+
+.wiki-link-list {
+    list-style: none;
+    padding-left: 16px;
+    margin: 6px 0 0 0;
+}
+
+.wiki-link-list li {
+    margin-bottom: 4px;
+    font-size: 14px;
+}
+
+.wiki-link-list a {
+    color: #1a56db;
+    text-decoration: none;
+}
+
+.wiki-link-list a:hover {
+    text-decoration: underline;
 }

@@ -69,6 +69,8 @@ function buildEquipmentElement(equipment) {
     const fragment = equipmentItemTemplate.content.cloneNode(true);
     const li = fragment.querySelector(".equipment-item");
 
+    // 表示モード側の要素。
+    const viewEl = li.querySelector(".equipment-body");
     const nameEl = li.querySelector(".equipment-name");
     const statusBadgeEl = li.querySelector(".equipment-status-badge");
     const locationEl = li.querySelector(".equipment-location");
@@ -76,7 +78,16 @@ function buildEquipmentElement(equipment) {
     const borrowButton = li.querySelector(".equipment-borrow-button");
     const returnButton = li.querySelector(".equipment-return-button");
     const statusSelect = li.querySelector(".equipment-status-select");
+    const editButton = li.querySelector(".equipment-edit-button");
     const deleteButton = li.querySelector(".equipment-delete-button");
+
+    // 編集モード側の要素（「編集」ボタンを押したときだけ見える部分。2026-12-18、ユーザー指示により追加）。
+    const editForm = li.querySelector(".equipment-edit-form");
+    const editNameInput = li.querySelector(".equipment-edit-name-input");
+    const editLocationInput = li.querySelector(".equipment-edit-location-input");
+    const editSharedRadio = li.querySelector(".equipment-edit-type-shared-radio");
+    const editRentableRadio = li.querySelector(".equipment-edit-type-rentable-radio");
+    const editCancelButton = li.querySelector(".equipment-edit-cancel-button");
 
     nameEl.textContent = equipment.name;
 
@@ -108,11 +119,12 @@ function buildEquipmentElement(equipment) {
         }
     }
 
-    // 管理者のみ、状態変更セレクトと削除ボタンを出す。
+    // 管理者のみ、状態変更セレクトと編集・削除ボタンを出す。
     if (isAdmin) {
         statusSelect.hidden = false;
         statusSelect.value = equipment.status;
         applyStatusSelectColor(statusSelect, equipment.status);
+        editButton.hidden = false;
         deleteButton.hidden = false;
     }
 
@@ -143,6 +155,46 @@ function buildEquipmentElement(equipment) {
         } else {
             showEquipmentError("状態の更新に失敗しました");
             await loadEquipmentList();
+        }
+    });
+
+    // 「編集」ボタンが押されたら、表示モードを隠して編集モード（フォーム）を表示する。
+    // その際、現在の値をフォームの入力欄に流し込んでおく（tasks.jsのeditButtonと同じ考え方）。
+    editButton.addEventListener("click", () => {
+        editNameInput.value = equipment.name;
+        editLocationInput.value = equipment.location || "";
+        if (equipment.is_rentable) {
+            editRentableRadio.checked = true;
+        } else {
+            editSharedRadio.checked = true;
+        }
+
+        viewEl.hidden = true;
+        editForm.hidden = false;
+    });
+
+    // キャンセルボタンが押されたら、入力内容を保存せずに表示モードへ戻す。
+    editCancelButton.addEventListener("click", () => {
+        editForm.hidden = true;
+        viewEl.hidden = false;
+    });
+
+    // 編集フォームの送信（保存ボタン）処理。
+    editForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const result = await api.updateEquipment(equipment.id, {
+            name: editNameInput.value,
+            location: editLocationInput.value || null,
+            is_rentable: editRentableRadio.checked,
+        });
+
+        if (result.ok) {
+            // 一覧全体を再取得・再描画する（名称変更で共用設備/個人貸与備品の分類自体が
+            // 変わる可能性があり、どちらの一覧に表示するかもやり直す必要があるため）。
+            await loadEquipmentList();
+        } else {
+            showEquipmentError("備品の編集に失敗しました");
         }
     });
 

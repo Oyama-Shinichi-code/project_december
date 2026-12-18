@@ -1,0 +1,225 @@
+@* このファイルについて: URL "/wiki" の社内ナレッジ管理・Wiki画面。2026-12-18、ユーザー指示により追加。
+   社内SharePointサイト（WicresoftJapan9）は社内認証が必要なため、このアプリ側から中身を
+   自動取得することはできない（ユーザーにAskUserQuestionで確認済み）。そのため、
+   ユーザーから提供されたSharePoint内の資料構成（見出し階層＋ファイル名＋リンク）をもとに、
+   「セクション別のリンク一覧」としてこのページに静的に書き出している。
+   SharePoint側の構成が変わった場合は、このファイルのリンク一覧を手動で更新する必要がある
+   （DBに保存しているデータではないため、プログラム側で自動的に追従することはできない）。
+   閲覧はログイン中の全ユーザーが可能（ユーザー指示により決定。管理者限定ではない）。 *@
+@page "/wiki"
+@using ProjectDecember.Api.Services
+@inject StaticFileVersionProvider StaticVersion
+@{
+    ViewData["Title"] = "社内ナレッジ管理・Wiki - project_december";
+}
+
+<div class="card card-wide">
+    <h2>社内ナレッジ管理・Wiki</h2>
+    <p class="equipment-section-description">
+        社内SharePoint（WicresoftJapan9）に保管されている資料へのリンク集です。
+        各リンクはSharePoint側のファイルを新しいタブで開きます（社内アカウントでのログインが必要です）。
+    </p>
+    <!-- SharePointサイト自体への入り口。個別リンクで目的のファイルが見つからない場合に使う。 -->
+    <p>
+        <a href="https://wicresoftcojp.sharepoint.com/sites/WicresoftJapan9" target="_blank" rel="noopener" class="wiki-site-link-button">
+            SharePointサイトを直接開く
+        </a>
+    </p>
+
+    <!-- 以下、SharePoint内の資料構成（大見出しA/B、>以下の階層見出し）をそのままHTMLの見出し階層に
+         変換したもの。見出しの文字列・階層構造・リンク先URLは、ユーザーから提供された一覧を
+         そのまま使用している（2026-12-18時点のSharePoint構成）。 -->
+    <section class="wiki-section">
+        <h3>A 社内書類フォーマット・参考資料</h3>
+        <h4>★目次_社内書類フォーマット＆参考資料</h4>
+        <ul class="wiki-link-list">
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQAicZ4rfyTJQ6IgU6Frr1NfATSCvFJPQde2IqMb0k78Mp4?e=RZFBhi" target="_blank" rel="noopener">★ご来社受付票_202405.xlsx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/r/sites/WicresoftJapan9/Shared%20Documents/A%20%E7%A4%BE%E5%86%85%E6%9B%B8%E9%A1%9E%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%BB%E5%8F%82%E8%80%83%E8%B3%87%E6%96%99/%E2%98%85%E7%9B%AE%E6%AC%A1_%E7%A4%BE%E5%86%85%E6%9B%B8%E9%A1%9E%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%EF%BC%86%E5%8F%82%E8%80%83%E8%B3%87%E6%96%99/%E2%98%85%E7%9B%AE%E6%AC%A1_%E7%A4%BE%E5%86%85%E6%9B%B8%E9%A1%9E%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%EF%BC%86%E5%8F%82%E8%80%83%E8%B3%87%E6%96%99.xlsx?d=wcbc5aec8287b44e89ca8c2aa20ca0853&csf=1&web=1&e=HobcN7" target="_blank" rel="noopener">★目次_社内書類フォーマット＆参考資料.xlsx</a></li>
+        </ul>
+        <h4>01.交通費・経費精算</h4>
+        <ul class="wiki-link-list">
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/r/sites/WicresoftJapan9/Shared%20Documents/A%20%E7%A4%BE%E5%86%85%E6%9B%B8%E9%A1%9E%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%BB%E5%8F%82%E8%80%83%E8%B3%87%E6%96%99/01.%E4%BA%A4%E9%80%9A%E8%B2%BB%E3%83%BB%E7%B5%8C%E8%B2%BB%E7%B2%BE%E7%AE%97/%E2%98%85%E5%8F%82%E8%80%83%E8%B3%87%E6%96%99_%E4%BA%A4%E9%80%9A%E8%B2%BB%E3%83%BB%E7%B5%8C%E8%B2%BB%E7%B2%BE%E7%AE%97%E3%83%95%E3%83%AD%E3%83%BCVer08.pdf?d=w38ec8c22aa224433b1fc8bbdd6cbba23&csf=1&web=1&e=Vl0470" target="_blank" rel="noopener">★参考資料_交通費・経費精算フローVer08.pdf</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/r/sites/WicresoftJapan9/Shared%20Documents/A%20%E7%A4%BE%E5%86%85%E6%9B%B8%E9%A1%9E%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%BB%E5%8F%82%E8%80%83%E8%B3%87%E6%96%99/01.%E4%BA%A4%E9%80%9A%E8%B2%BB%E3%83%BB%E7%B5%8C%E8%B2%BB%E7%B2%BE%E7%AE%97/01.%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88_%E5%8B%A4%E5%8B%99%E5%9C%B0%E5%A4%89%E6%9B%B4%E3%83%BB%E9%80%9A%E5%8B%A4%E4%BA%A4%E9%80%9A%E8%B2%BB%E7%94%B3%E8%AB%8B%E6%9B%B8.xlsx?d=w77dcb7869a7841feb2c7fa0b875182f8&csf=1&web=1&e=k9Kypt" target="_blank" rel="noopener">01.フォーマット_勤務地変更・通勤交通費申請書.xlsx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQDQG-KtmcRVQofUUFGxaH19Ad0dcUUb0c2EKL5RYvMVBVw?e=my53m3" target="_blank" rel="noopener">ジョブカン経費精算ガイドブック.pdf</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/r/sites/WicresoftJapan9/Shared%20Documents/A%20%E7%A4%BE%E5%86%85%E6%9B%B8%E9%A1%9E%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%BB%E5%8F%82%E8%80%83%E8%B3%87%E6%96%99/01.%E4%BA%A4%E9%80%9A%E8%B2%BB%E3%83%BB%E7%B5%8C%E8%B2%BB%E7%B2%BE%E7%AE%97/%E7%AE%A1%E7%90%86%E8%80%85%E5%90%91%E3%81%91%E3%82%B8%E3%83%A7%E3%83%96%E3%82%AB%E3%83%B3%E3%83%AF%E3%83%BC%E3%82%AF%E3%83%95%E3%83%AD%E3%83%BC_%E3%82%B9%E3%82%BF%E3%83%BC%E3%83%88%E3%82%A2%E3%83%83%E3%83%97%E3%82%AC%E3%82%A4%E3%83%89.pdf?d=w6c3f0b6b582e493f9b3f276ba7860024&csf=1&web=1&e=30Jtla" target="_blank" rel="noopener">管理者向けジョブカンワークフロー_スタートアップガイド.pdf</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:p:/r/sites/WicresoftJapan9/Shared%20Documents/A%20%E7%A4%BE%E5%86%85%E6%9B%B8%E9%A1%9E%E3%83%95%E3%82%A9%E3%83%BC%E3%83%9E%E3%83%83%E3%83%88%E3%83%BB%E5%8F%82%E8%80%83%E8%B3%87%E6%96%99/01.%E4%BA%A4%E9%80%9A%E8%B2%BB%E3%83%BB%E7%B5%8C%E8%B2%BB%E7%B2%BE%E7%AE%97/%E9%95%B7%E6%9C%9F%E5%87%BA%E5%BC%B5%E8%80%85%E3%81%AE%E5%AE%BF%E6%B3%8A%E6%96%BD%E8%A8%AD%E3%81%AE%E7%94%B3%E8%AB%8B%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6.pptx?d=wdb8e171e42d347e0b5025dcb07df0ddb&csf=1&web=1&e=4Iple9" target="_blank" rel="noopener">長期出張者の宿泊施設の申請について.pptx</a></li>
+        </ul>
+        <h4>02.常駐先・勤務先変更</h4>
+        <ul class="wiki-link-list">
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQBEPfQdIYwiTpww65BueqqaATh-cV4ATxfQxL0XL5wbuHA?e=Qts8NH" target="_blank" rel="noopener">01.フォーマット_勤務地変更・通勤交通費申請書.xlsx</a></li>
+        </ul>
+        <h4>03.勤怠・勤務時間・海外帰省就業</h4>
+        <ul class="wiki-link-list">
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQDozmcz-EKvSYNE0diuzcKHAUPU2Fy5mBUU7AljTt-09PE?e=1oFHzr" target="_blank" rel="noopener">01.参考資料_適性な勤怠記録（厚労省）.pdf</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:p:/s/WicresoftJapan9/IQCr5WGksaavQ6LnKqaIkgxTAcMTndXd2hwnQ3bDqp7emS8?e=aMbMtR" target="_blank" rel="noopener">02_参考資料_ジョブカンの利用方法ver4.pptx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:p:/s/WicresoftJapan9/IQCNMkJ82AJjSb5jN1J4KGudAS6GDQzDqUE6nZibmctFpxE?e=B26VGH" target="_blank" rel="noopener">03.参考資料_【スタッフ向け】モバイルマイページマニュアル.pptx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQCVVBvMbMqjQ73IgC86AoHwAT5oOWeS3lFe6J1osZIqR60?e=OQCtWR" target="_blank" rel="noopener">04.参考資料_グループ管理者向けマニュアル.pdf</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQAouA5ajkcjTLa92R-S_yqhAZ3_haO6O1nea0exa9mQf7o?e=aMN4ab" target="_blank" rel="noopener">05.フォーマット_勤務地変更・通勤交通費申請書.xlsx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQAUR12TtoXYSbZ5_0QtNZ7WAcjFIFcFo-c1EITnqdUVke8?e=KLM2Oj" target="_blank" rel="noopener">06.フォーマット_海外帰国とテレワーク就業計画の届出書.xlsx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQBq6OKUNL1lSq-WiUr1MjR-AQOhZG0Z0ccXRbsO_L8jpiA?e=eoropy" target="_blank" rel="noopener">07.フォーマット_就業時間変更願い.xlsx</a></li>
+        </ul>
+        <h4>04.個人に関する変更事項</h4>
+        <ul class="wiki-link-list">
+            <li><a href="https://wicresoftcojp.sharepoint.com/:p:/s/WicresoftJapan9/IQBxF7_1tTloR45ut4RZbqEUAY4vZbBH8k-W8fNeTlHwWBU?e=zeR14U" target="_blank" rel="noopener">★参考資料_身上異動届の申請について_閲覧版.pptx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQDRxaOGLEsjSoy7rDjY1IhyATNkHoKUnmYr5ggyHcNnhkE?e=S5q33Y" target="_blank" rel="noopener">yyyymmdd_身上異動届_（J 〇〇〇　氏名）.xlsx</a></li>
+        </ul>
+        <h4>05.採用・購買依頼</h4>
+        <ul class="wiki-link-list">
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQATdsjOQaeuSJO9_jUCFXDAAYDjItyWgETP2zKzGSzUwc4?e=ic9ESD" target="_blank" rel="noopener">01.フォーマット_稟議書(汎用).xlsx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQCUjXvNJvitQZwzAjyt80stAV9wEq3QTXKk7GdBGU6oeNg?e=FqZ5fp" target="_blank" rel="noopener">02.フォーマット_購買稟議書.xlsx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQCVUA0I5rcIS59wF1i6M8wwARVdJn58FCWYEowVKx2fng8?e=q4rdPn" target="_blank" rel="noopener">03.フォーマット採用稟議書.xlsx</a></li>
+        </ul>
+        <h4>06.新規取引申請・基本契約書類</h4>
+        <ul class="wiki-link-list">
+            <li><a href="https://wicresoftcojp.sharepoint.com/:w:/s/WicresoftJapan9/IQAUsRO1ZAJORYnf5xbn70lXAcVkVDhcGMEbxj4v3cI8pwg?e=l00FFf" target="_blank" rel="noopener">WSJP2019フォーマット　業務委託基本契約書（受注）.doc</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:w:/s/WicresoftJapan9/IQCN6pbr1cOwRZlSiBGkYWxaAeE1Mo9ysRnsq3RHtemcRwY?e=SqcnTc" target="_blank" rel="noopener">WSJP2019フォーマット　業務委託基本契約書（発注）.doc</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:w:/s/WicresoftJapan9/IQAhRx0uAnQoTLbEYwB3jttkAXqI01J1g1Poxb5OFLw1fdE?e=eUPPpe" target="_blank" rel="noopener">WSJP2019フォーマット　秘密保持契約書-3.doc</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQCA01KNsZQFQ6_xgrNlsnAqATP7-sipOXklnDAobWd1acs?e=GQ9RSa" target="_blank" rel="noopener">フォーマット_新規取引口座開設申請書.xlsx</a></li>
+        </ul>
+        <h4>07.社員紹介制度</h4>
+        <ul class="wiki-link-list">
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQAD_CQCtc3_R62pmvfjkasCARgrNnXd7DcdhU7trINSqUA?e=rS3gdI" target="_blank" rel="noopener">【2022更新】新：社員紹介制度申請書フォーム.xls</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQDyRLymldfeTosv26qeQ94jAV7oGvRJFjHrcW1ekSi9xpc?e=BPA0EP" target="_blank" rel="noopener">１．社員紹介制度説明資料（2021年3月）.pdf</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQCNv-Kr6X1mRrLeMTJqt_ORARNI3r--evkg8x7BWHnDLr0?e=ZHEwmY" target="_blank" rel="noopener">2022年度 社員紹介のフロー.pdf</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQDeLs8k4exeT5FJ98JuVvpxAez5fZxWZ4UlcTPGONCpyhs?e=aU4DSf" target="_blank" rel="noopener">2023年度　社員紹介制度について.pdf</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQCDL6R_pyEbTKgpNxgZzWY_AfR37JwunFyIf2VoLi1sITA?e=hxfMn6" target="_blank" rel="noopener">３．【2021】 会社説明資料　簡易版.pdf</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQAheOxvuhOQTpBjUipWmO7SAWRWPzaD4nlCrjEOc1WeI8M?e=Sj3SPj" target="_blank" rel="noopener">会社説明資料①.pdf</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQByr0dNYVxZQpjmssf4b_dVAd7Aw3xFdJhvWYM5rllBnzw?e=em3dQR" target="_blank" rel="noopener">会社説明資料②.pdf</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQDVykg52xikTJ1i1e1UU3WfAQH-U5xb7eXkp7AStcVtstk?e=yjJLbb" target="_blank" rel="noopener">会社説明資料③.pdf</a></li>
+        </ul>
+        <h4>08.教育研修・セミナー</h4>
+        <ul class="wiki-link-list">
+            <li><a href="https://wicresoftcojp.sharepoint.com/:p:/s/WicresoftJapan9/IQCuTnzW8ARRQaVhWhHoDFZDAWAKbt9QzNvv20m_mGvOl6M?e=6ZwPAC" target="_blank" rel="noopener">07_マイクロソフトパートナーネットワークの社員登録について_20170730.pptx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:w:/s/WicresoftJapan9/IQDjjWSttZ8MQ7QpGTr5FC5VAQA6hhT_6rEIc5v6wphPyIM?e=aEYV7v" target="_blank" rel="noopener">MPN_Individual_Association_Guide_for_Employee_March2018.docx</a></li>
+        </ul>
+        <h4>10.その他(紛失・事故・仮払金・名刺管理等)</h4>
+        <h5>名刺管理「SkyDesk Cards R」</h5>
+        <ul class="wiki-link-list">
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQCgc5FmJim1RIWr1-FrJnj7AV7DqpgqvqG6f0PHEwYb3sE?e=eT3Htu" target="_blank" rel="noopener">SkyDesk_Cards_R_operation_manual_04.pdf</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQA3Mm-tcgikTbCE7kKK3xLEAW3UEYKiRc3e244750gPiC8?e=gtjPOU" target="_blank" rel="noopener">01.紛失届.xlsx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQBVjXXzsOiNT6ePBc70p5-fAb-dGTwB1j90a955-9XhnkE?e=mitdGV" target="_blank" rel="noopener">02.事故・改善報告書.xlsx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQCFW-6xFXP2TIXg2tosLHLrAXgSmv0z25GI03OITbl_Eow?e=DaW5QL" target="_blank" rel="noopener">03.仮払申請書.xls</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQCLsFjwm7y-S5BZE7mpJuWmAXN0jbMY4qPSE3ThoTvy8Cc?e=UPz3Rj" target="_blank" rel="noopener">03.仮払申請書.xlsx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:w:/s/WicresoftJapan9/IQBhmMOOM0SPQIudaq0imjAYAUANfLQic8C0y62haqCtGyI?e=F9y0gT" target="_blank" rel="noopener">04.会議議事録書式.docx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:w:/s/WicresoftJapan9/IQAI_TF1Jn2cQ68qSTkSdDCbAfM60mNUHqiAq9HVW02vEY8?e=LtBjvV" target="_blank" rel="noopener">05.様式８　運用チェックリスト_20181019.docx</a></li>
+        </ul>
+    </section>
+
+    <section class="wiki-section">
+        <h3>B 社内通知・イベント</h3>
+        <h4>01_情報セキュリティ</h4>
+        <h5>01_情報セキュリティ委員会レポート</h5>
+        <h6>2021年02月</h6>
+        <ul class="wiki-link-list">
+            <li><a href="https://wicresoftcojp.sharepoint.com/:u:/s/WicresoftJapan9/IQCgjMOpQeVYSIhZMFIEpyayAdcv7b9_CWDA8BGzr-sCqWY?e=hpamKz" target="_blank" rel="noopener">_【情報セキュリティ委員会レポート】　Vol.18.eml</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:u:/s/WicresoftJapan9/IQCHMAO1N5MYQbqxW_K93xG4AQqF4qmqCgunZbBZ2nPJVJk?e=hJpEhR" target="_blank" rel="noopener">【情報セキュリティ委員会レポート】　　Vol.16.msg</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:u:/s/WicresoftJapan9/IQDezH6xc93gR6S2tjyhnWaLAZxCpf80lBk3AAWC8li4eE0?e=dIcY24" target="_blank" rel="noopener">【情報セキュリティ委員会レポート】　　Vol.17.msg</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:u:/s/WicresoftJapan9/IQBHj6ConlpST40RonqjD0uJAYwUEmjs5FywxnLBETZWX24?e=v9ywU6" target="_blank" rel="noopener">【重要】情報セキュリティ委員会レポート　Vol_12.msg</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:u:/s/WicresoftJapan9/IQCCFE04a_VIRZuEXsRJ4KacAWEtuz_IjFD-EMG_OnRWzz4?e=iRytWM" target="_blank" rel="noopener">情報セキュリティ委員会レポート　vol_1.msg</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:u:/s/WicresoftJapan9/IQAyb9LPHjwrSYhNZoUu_gE0AYJhhho26QZb2WMa5K6ya0Q?e=eBKrl8" target="_blank" rel="noopener">情報セキュリティ委員会レポート　Vol_10.msg</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:u:/s/WicresoftJapan9/IQCd9sN-SPwwSZQQpqXBBEUQAXzE-tm9F5usm4Y06A3ex9s?e=gDsY8g" target="_blank" rel="noopener">情報セキュリティ委員会レポート　Vol_11.msg</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:u:/s/WicresoftJapan9/IQAAqQqAIBt0T4Ik7XYNgolMATV8vvQp2_pbtwJIV-R_Jog?e=2GKxeh" target="_blank" rel="noopener">情報セキュリティ委員会レポート　Vol_14.msg</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:u:/s/WicresoftJapan9/IQB2p_e1MHaZQ7FYXXNtMXeDATLrwjHhkIQEW_Y6EY6O1gA?e=OuwqXc" target="_blank" rel="noopener">情報セキュリティ委員会レポート　Vol_15.msg</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:u:/s/WicresoftJapan9/IQCIW0CW3SUgQr6u423KNaj7AeN2l_9xMnlB80S56FwTdHQ?e=WK7iKH" target="_blank" rel="noopener">情報セキュリティ委員会レポート　Vol_2.msg</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:u:/s/WicresoftJapan9/IQDLzb3TudEjQ6idAy1Q0052AavnI2nt8IeAG87MaTHqLqM?e=MvFhNY" target="_blank" rel="noopener">情報セキュリティ委員会レポート　Vol_3.msg</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:u:/s/WicresoftJapan9/IQCVG2VLdakRSKoI6Lkv5IyXAdCYOR7VhwzjYaoQ3I98YDI?e=XtFfu3" target="_blank" rel="noopener">情報セキュリティ委員会レポート　Vol_4.msg</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:u:/s/WicresoftJapan9/IQBcfdZxv8ZbTZH5ddhjRKvSAXhFPvoa-VQgiifKFc2hP0I?e=6IKOpL" target="_blank" rel="noopener">情報セキュリティ委員会レポート　Vol_5.msg</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:u:/s/WicresoftJapan9/IQD8p6HdKuPLQo_jgg5RiKUTAXGbRJ5XBCR6u_C06kmjRxg?e=G1z5OA" target="_blank" rel="noopener">情報セキュリティ委員会レポート　Vol_6.msg</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:u:/s/WicresoftJapan9/IQDnVFiAsjrnQ6rPrg0lg6HpAccwEgHXyaXkiKCfQ4EIq_Q?e=CrmgZS" target="_blank" rel="noopener">情報セキュリティ委員会レポート　Vol_7.msg</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:u:/s/WicresoftJapan9/IQDZzK10BUGpRbyIrVSuRKHwAa4zLsj8U8mmy-gay-F4GRQ?e=gqZVXg" target="_blank" rel="noopener">情報セキュリティ委員会レポート　Vol_8.msg</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:u:/s/WicresoftJapan9/IQBnzgzC2c0tRocsmkI8Uz25AQlpwxWGmtKMEbPgSeAour4?e=LlXK34" target="_blank" rel="noopener">情報セキュリティ委員会レポート　Vol_9.msg</a></li>
+        </ul>
+        <h5>02_セキュリティ事故事例</h5>
+        <ul class="wiki-link-list">
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQBe1CLIoO5JQ7FrQaTjjub2AWBJ9fGaeP8pX4S338PEdxE?e=Y8wHyI" target="_blank" rel="noopener">富士ソフト様　セキュリティ事故事例.pdf</a></li>
+        </ul>
+        <h5>03_情報セキュリティ研修</h5>
+        <h6>2020年</h6>
+        <ul class="wiki-link-list">
+            <li><a href="https://wicresoftcojp.sharepoint.com/:v:/s/WicresoftJapan9/IQDWPdzXGh86RbNii0qlnZQ6AR0_Q2lbdmfOCxHD_MV7sUE?e=fgdxBI" target="_blank" rel="noopener">【重要】情報セキュリティ研修ビデオ_2020.mp4</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:v:/s/WicresoftJapan9/IQBvA0Nw5mJdS4nmNhW5hCSIARJHuxI7wr9aknzSxmvYZOc?e=7tS8ha" target="_blank" rel="noopener">参考資料_情報セキュリティ研修.mp4</a></li>
+        </ul>
+        <h6>2021年</h6>
+        <ul class="wiki-link-list">
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQAY2OzPL7i4RrPrGQukMYVTAaswiIyjY_Zenr7CbQOrb7w?e=cs0G6N" target="_blank" rel="noopener">情報セキュリティ（研修2021年）のご案内.pdf</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:p:/s/WicresoftJapan9/IQA3UlkFPhCORpakriVDp0NFASzLOZxZMb1TPvMF4B91Jz8?e=NSRZva" target="_blank" rel="noopener">情報セキュリティ教育2021_テスト案内資料 (draft).pptx</a></li>
+        </ul>
+        <h6>2025年</h6>
+        <ul class="wiki-link-list">
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQBlBOBYGo6VTrjNEtwl7ZCJATyLwrl1Im8G27k4sZHOb9g?e=ztfUb5" target="_blank" rel="noopener">2025年度上半期注目のセキュリティトレンド_20250929.pdf</a></li>
+        </ul>
+        <h6>2026年</h6>
+        <ul class="wiki-link-list">
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQAC19UtyW8tSYKeMmdYZCk5AaLFqJdSQ8V8SZBvErXp_Sc?e=NYuRax" target="_blank" rel="noopener">2026年度下期_情報セキュリティ教育_20261001.pdf</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQB8mTLucPhUR5BWY1YWV58nAS65sLwnR2iAV-VQaOzPcH8?e=QDZkgy" target="_blank" rel="noopener">2026年度情報セキュリティ研修資料_20260327.pdf</a></li>
+        </ul>
+        <h5>11.情報セキュリティ</h5>
+        <h6>ISMS_2021（審査前参考資料）</h6>
+        <!-- 「セキュリティ活動に関連する記録など」配下は、さらに「ISM-F19-1...チェックリスト」という
+             小見出しと、そこに属する4件のdocxファイルがあり、その後にxlsx・pdf等が続く。
+             原文の字下げではxlsx以降はチェックリスト見出しより1段浅い扱いだったが、HTMLの見出しを
+             これ以上細分化すると可読性が下がるため、このページでは「セキュリティ活動に関連する
+             記録など」の1つの見出しの下に、チェックリスト見出し＋リンク一覧としてまとめている。 -->
+        <p class="wiki-sub-heading">セキュリティ活動に関連する記録など</p>
+        <p class="wiki-sub-heading-indent">ISM-F19-1 情報セキュリティパトロールチェックリスト</p>
+        <ul class="wiki-link-list">
+            <li><a href="https://wicresoftcojp.sharepoint.com/:w:/s/WicresoftJapan9/IQBCulwP-IoyTrl7HSi14Lc1AaOAKKjiCCx_mjqK4Mqz9vo?e=MS4Uhd" target="_blank" rel="noopener">ISM-F19-1 情報セキュリティパトロールチェックリスト_202012(大阪).docx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:w:/s/WicresoftJapan9/IQCVckmEieSrTZ9riodkdt0XAecQKnnrtzq-dWubSW4tp5c?e=BTeGVH" target="_blank" rel="noopener">ISM-F19-1 情報セキュリティパトロールチェックリスト_202012(本社).docx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:w:/s/WicresoftJapan9/IQCoVWMmF4tnR5p-LmjFSjFKAd_3EgNfKAUFBsFvPm4tFDU?e=CEFQ5c" target="_blank" rel="noopener">ISM-F19-1 情報セキュリティパトロールチェックリスト_202101(大阪).docx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:w:/s/WicresoftJapan9/IQCMnxOUyIX1QK0Z4CDQt8-PAet1Y_3s8zpo8zkfZ0OcSeU?e=ZIeU3d" target="_blank" rel="noopener">ISM-F19-1 情報セキュリティパトロールチェックリスト_202101(本社).docx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQAlL-kC1wy8Srj2e8d-8eHaAQjsJwTVix7YrfYyW7yoK3M?e=0AG7wM" target="_blank" rel="noopener">ISM-F09-1 リスクアセスメント報告書_20200929.xlsx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQDjp5YMENOQSJHvKGO3MacdAUue93XT4vhRUVL8gUhmUdg?e=hU8YiZ" target="_blank" rel="noopener">ISM-F13-1 ISMS内部監査実施計画書兼報告書_20201211.xlsx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQAYdeZY1Bf9Soa1vKvyEva-AT3T-XkDlygeUuePzJCyQz8?e=8y81sb" target="_blank" rel="noopener">ISM-F14-1 ISMS内部監査チェックリスト_20201211-2.xlsx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQD_6MhMoFYsRrCpNygHFBgdAUHSjjpVfrHz7GFuis6A-dI?e=mNZ2MY" target="_blank" rel="noopener">ISM-F15-1 ISMS内部監査是正処置要求書_20201211（管理部）.xlsx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQA8-cibGv9FTKwezB9woPOQAcSdZBX3buWiIdCMW4QRF3o?e=enrhvT" target="_blank" rel="noopener">ISM-F15-1 ISMS内部監査是正処置要求書_20201216（MS1).xlsx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQCdH3B2U1TASo6ujOlIJryXAdNYdjMP-mGIIJTOTcgJM40?e=1Ssena" target="_blank" rel="noopener">内部監査_是正処置要求書（観察事項該当）MS1.xlsx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQAXZ-hJWPQtTIPIvDZ3XdJYAanD_BdpoCjobQy8Nwgq-Dk?e=GVomYe" target="_blank" rel="noopener">内部監査_是正処置要求書（観察事項該当）中部.xlsx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQA0peRHfVTAQqcVuIvZAIctAfA9v40hm1jmTCS4s9r2DGM?e=D7EYNH" target="_blank" rel="noopener">内部監査_是正処置要求書（観察事項該当）関西2部.xlsx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:w:/s/WicresoftJapan9/IQC6-AyDbu4fSZVAHMmaPNM-Af4FxDwHuEXhNUDrWlrS-u4?e=MQhzDp" target="_blank" rel="noopener">ISM-01-1 情報セキュリティ基本方針_20200730.docx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQBxnjd_DWieRZAXpBSsw2ayAeXVcO3T6hvMm6MBlrnjH2c?e=t0edrf" target="_blank" rel="noopener">ISM-05-1 ISMSセキュリティエリア境界図_20200807.xlsx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQBsByGOkvmYR6Yyu0q94jbHAcD3iNvJtL3iW4mj6Uy-5eQ?e=5so6Hc" target="_blank" rel="noopener">ISM-06-1 ISMSネットワーク概要図_20200804.xlsx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQB8uFbpgZaATp79QyBHfgz0ATyTqlOLoe9Dq9cR-TlJWJE?e=RN2h9t" target="_blank" rel="noopener">ISM-F06-1 情報資産管理台帳_20201211（共用・作業）.xlsx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQAamoexQaT4TIc13-GpgfQ4Afvxc7Yr5oqDzY3KP9rMwW8?e=eNh47f" target="_blank" rel="noopener">情報セキュリティ体制図.pdf</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:w:/s/WicresoftJapan9/IQBJn4bv0JggR5RAtxZ9gf9BAbTkxBCjGyFGkpTqd1nH-aQ?e=G2cVEJ" target="_blank" rel="noopener">用語の定義と要員の責任と権限（力量）.docx</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQA3lJ40Vxn_QKpQvN1m_qQPAR5lXnDPc07VGYQGaJMcPR4?e=ZbWq0l" target="_blank" rel="noopener">第二段階審査計画書_V2.pdf</a></li>
+        </ul>
+        <h6>old</h6>
+        <h6>情報セキュリティ委員会レポート</h6>
+        <ul class="wiki-link-list">
+            <li><a href="https://wicresoftcojp.sharepoint.com/:v:/s/WicresoftJapan9/IQDmb-Xx48gbTp3K--a4rxg5AVI9uFgdlYTPFYTR2NkA7ug?e=VqTvPq" target="_blank" rel="noopener">参考資料_情報セキュリティ研修.mp4</a></li>
+        </ul>
+        <h5>PCインストールソフト</h5>
+        <ul class="wiki-link-list">
+            <li><a href="https://wicresoftcojp.sharepoint.com/:u:/s/WicresoftJapan9/IQBxs51vnmskQZX-pO7mppm5AcpxPLbbBW3d9k9CKEKmJRg?e=T1cMdC" target="_blank" rel="noopener">WFBS-SVC_Downloader.zip</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQAy8rhf5qe2R4TfkZU2wEMcAdeME9ehmx8FcGALtiy1NMs?e=o2tuE4" target="_blank" rel="noopener">ウイルスバスターインストール手順について_20230629.pdf</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQB3Yl9CEAhDSqlQDuyRxS5sAcCQTjeRqbR3MtYuN-C4js8?e=3qi2Td" target="_blank" rel="noopener">情報セキュリティハンドブック_ver3.2_20240924.pdf</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQD163TyvHDIQI8_CqJQ5y-RAdAvl2O3Ub2xnqeRZNrfqF8?e=gbSKhd" target="_blank" rel="noopener">本社複合機【ユーザー向け操作手順書】.pdf</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQD4qVPmat3NTaA8506sno_vAXK3lcyNa6Hw_UJK0ZYXeio?e=DpMtWw" target="_blank" rel="noopener">株式会社ウィクレソフト・ジャパン 情報セキュリティハンドブック_V1.3_20261109（中国語版）.pdf</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQBCZVA63UhLTaMYxvQufFgDAYH9demoXN8hWnpoyT-EKGo?e=Zy4TeL" target="_blank" rel="noopener">株式会社ウィクレソフト・ジャパン 情報セキュリティハンドブック_V1.3_20261109（英語版）.pdf</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQBwqVEq0GTCTp2w312roB3YATc4aSXfJ6Czzc-wA6nbcIg?e=JUNd9w" target="_blank" rel="noopener">株式会社ウィクレソフト・ジャパン 情報セキュリティハンドブック_V1.3_20261109.pdf</a></li>
+        </ul>
+        <h4>02_人事労務関係（制度・周知事項）</h4>
+        <h5>PC★新型コロナウィルス対策_2022</h5>
+        <ul class="wiki-link-list">
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQAlrEj1DPgeTpKbJNGr9U_VAVQ7zoI3z93QGAHlGXY2Mw0?e=3kf4p8" target="_blank" rel="noopener">コロナ感染発生時の社内対応について②_20220401.pdf</a></li>
+        </ul>
+        <h5>PC人事制度改定に関する説明資料_2021</h5>
+        <ul class="wiki-link-list">
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQA5lFgpWgPLTapHIQLY4tgUAY6FdL8K-y89GMHYGiojsko?e=6HbcM0" target="_blank" rel="noopener">★WSJP人事制度改定案(社員説明用)_2021.pdf</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:x:/s/WicresoftJapan9/IQC45B2OU504RZoyyvsTvP8tAQSskyEu2CpJW-GOmIRjq-M?e=0hRXTf" target="_blank" rel="noopener">★定性評価_2021改定_20210201-2.xlsx</a></li>
+        </ul>
+        <h5>PC最低賃金の周知</h5>
+        <ul class="wiki-link-list">
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQDdMtBzqW6XSYZXhqZHCbn_AWPN0a1Vsb2zGuwhYK4t-v0?e=4nsWto" target="_blank" rel="noopener">最低賃金（厚労省_大阪）2022年10月.pdf</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQBy_XhKXNZMTqWC6xf2EGLGAaQ-s_RRrD9dfyjxxiFgdmQ?e=JnFN00" target="_blank" rel="noopener">最低賃金（愛知労働局）2022年10月.pdf</a></li>
+            <li><a href="https://wicresoftcojp.sharepoint.com/:b:/s/WicresoftJapan9/IQAI8fzuQis2SZVItAc8t7xyAaenwR5YssMuvljgzOu3lXM?e=OQ71gr" target="_blank" rel="noopener">最低賃金（東京労働局）2022年10月.pdf</a></li>
+        </ul>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="/js/api.js?v=@StaticVersion.GetVersion("js/api.js")"></script>
+    <script src="/js/header.js?v=@StaticVersion.GetVersion("js/header.js")"></script>
+    <!-- 未ログイン時のリダイレクトのみを行う、このページ専用の最小限のJS（js/wiki.js参照）。 -->
+    <script src="/js/wiki.js?v=@StaticVersion.GetVersion("js/wiki.js")"></script>
+}

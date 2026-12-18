@@ -60,9 +60,13 @@
 
 <!-- 備品1件分の表示テンプレート。共用設備・個人貸与備品の両方の一覧で共用する
      （js/equipment.jsのbuildEquipmentElementが、IsRentableを見て「借りる/返却する」ボタンの
-     表示・非表示を切り替える）。 -->
+     表示・非表示を切り替える）。
+     表示モード（.equipment-body）と編集モード（.equipment-edit-form）を切り替える方式は、
+     タスク一覧（Pages/Tasks.cshtml の .task-view / .task-edit-form）と同じ考え方
+     （2026-12-18、ユーザー指示により「編集」ボタンを追加した際に導入）。 -->
 <template id="equipment-item-template">
     <li class="equipment-item">
+        <!-- 表示モード: 通常はこちらを見せる。 -->
         <div class="equipment-body">
             <span class="equipment-name"></span>
             <div class="equipment-meta-row">
@@ -73,11 +77,37 @@
                 <span class="equipment-borrower"></span>
             </div>
         </div>
+
+        <!-- 編集モード: 最初はhiddenにしておき、「編集」ボタンを押したときだけ表示する。
+             ラジオボタンは新規登録フォーム（#equipment-create-form）と同じ考え方だが、
+             この<template>は一覧の件数ぶん複製されるため、idではなくclassで要素を特定し、
+             name属性は<form>単位（＝このli単位）でスコープされるので複製しても相互に干渉しない。 -->
+        <form class="equipment-edit-form" hidden>
+            <div class="task-create-row">
+                <input type="text" class="equipment-edit-name-input" required maxlength="100">
+                <input type="text" class="equipment-edit-location-input" placeholder="設置場所（任意）" maxlength="100">
+            </div>
+            <div class="task-create-row equipment-type-radio-row">
+                <label class="equipment-type-radio-label">
+                    <input type="radio" name="equipment-edit-type" class="equipment-edit-type-shared-radio" value="shared">
+                    共用設備（冷蔵庫・電子レンジなど）
+                </label>
+                <label class="equipment-type-radio-label">
+                    <input type="radio" name="equipment-edit-type" class="equipment-edit-type-rentable-radio" value="rentable">
+                    個人貸与備品（サブモニター・袖机・パソコンなど）
+                </label>
+            </div>
+            <div class="task-edit-buttons">
+                <button type="submit" class="equipment-edit-save-button">保存</button>
+                <button type="button" class="equipment-edit-cancel-button">キャンセル</button>
+            </div>
+        </form>
+
         <div class="equipment-actions">
             <!-- 個人貸与備品のときだけ表示する「借りる/返却する」ボタン。 -->
             <button type="button" class="equipment-borrow-button" hidden>借りる</button>
             <button type="button" class="equipment-return-button" hidden>返却する</button>
-            <!-- 管理者のみ表示する、状態変更セレクトと削除ボタン。 -->
+            <!-- 管理者のみ表示する、状態変更セレクトと編集・削除ボタン。 -->
             <select class="equipment-status-select" hidden>
                 <option value="Unused">未使用</option>
                 <option value="InUse">使用中</option>
@@ -85,6 +115,8 @@
                 <option value="UnderRepair">修理中</option>
                 <option value="ScheduledForDisposal">廃棄予定</option>
             </select>
+            <!-- 「編集」ボタンは「削除」ボタンの直前に置く（2026-12-18、ユーザー指示により決定）。 -->
+            <button type="button" class="equipment-edit-button" hidden>編集</button>
             <button type="button" class="equipment-delete-button" hidden>削除</button>
         </div>
     </li>
