@@ -189,6 +189,9 @@ dotnet test ProjectDecember.sln
 | `Profile_IsIsolatedPerUser` | 他人が保存したプロフィールの内容が見えない（ユーザーごとに独立している）。 |
 | `UpdateProfile_SelfPrOver1000Chars_Returns400WithFieldName` | 自己PRが上限（1000文字）を超えると400になり、`errors.self_pr`にどの項目が原因か分かるメッセージが入って返る。 |
 | `UpdateProfile_SelfPrExactly1000Chars_Succeeds` | ちょうど1000文字（上限値）は保存できる（境界値）。 |
+| `ExportExcel_RequiresLogin` | 未ログイン状態でExcel出力（`GET /api/profile/export/excel`）しようとすると401になる。 |
+| `ExportExcel_ReturnsXlsxContainingProfileDataButNotRequestFields` | 保存済みプロフィールをExcel出力すると、氏名・自己PR・スキル等は含まれるが、本人希望記入欄（自社管理者向けの参考情報）は含まれない。 |
+| `ExportExcel_ForOtherUser_RequiresAdmin` | 一般メンバーが他ユーザーのExcel出力API（`GET /api/admin/users/{id}/profile/export/excel`）を呼ぶと403になる。 |
 
 `UpdateProfile_ThenGet_ReturnsSavedValues`では、学歴（`educations`）・職歴（`employments`）を
 含めて保存すると、学校名・会社名・区分（入学/卒業、入社/退社）が取得結果に反映されることも確認している。
@@ -205,6 +208,16 @@ dotnet test ProjectDecember.sln
 あわせて`<textarea>`に`maxlength`属性を追加し、入力時点で上限を超えられないようにした。
 また、長文・改行を含むテキストが横に伸び続けないよう、`profile-field-view`・`profile-list-table`の
 セルに`white-space: pre-wrap`/`overflow-wrap: break-word`等の折り返しスタイルを追加した（`wwwroot/css/style.css`）。
+
+**2026-12-21追加: 案件提案先企業に送るためのExcel出力機能。**
+`GET /api/profile/export/excel`（自分用）と`GET /api/admin/users/{id}/profile/export/excel`（管理者が
+他ユーザーのプロフィールを出力、管理者専用）で、プロフィールの内容を`.xlsx`形式でダウンロードできる。
+変換処理は`Services/ProfileExcelExporter.cs`に共通化している。出力項目は、本人希望記入欄
+（勤務形態/通勤時間/業務内容/使用環境/自由記述。自社管理者が案件マッチングを検討する際の参考情報）
+を除き、自己PR・趣味特技を含む旧来のExcelスキルシートの項目をすべて出力する（ユーザー指示）。
+「スキルシート」シート（基本情報〜学歴・職歴）と「作業経歴」シート（列数が多いため分離）の2枚構成。
+ClosedXML（MITライセンス、完全無料）を使用。PDF化しても見た目が崩れないよう、A4縦・印刷範囲1ページ幅・
+余白を明示的に指定している。
 
 ### このコードから分かる仕様（補足）
 - プロフィールはUserIdを主キーとして共有する1:1の関係（`Profile.UserId`がEF Core上の主キー兼外部キー）。
@@ -321,6 +334,49 @@ dotnet test ProjectDecember.sln
 - 設置場所（`Location`）は任意項目。共用設備・個人貸与備品のどちらにも設定できる。
 - 備品の所有者（`CurrentBorrower`）となっていたユーザーが削除された場合、備品自体は消さず
   「誰も借りていない」状態に戻すだけにする（`User:Equipment`の関係は`DeleteBehavior.SetNull`）。
+
+---
+
+## 案件管理機能（`tests_dotnet/ProjectDecember.Api.Tests/ProjectTests.cs`）
+
+ベースURL: `/api/projects`
+
+2026-12-21、ユーザー指示により「案件管理・社員マッチングシステム」の第一段階として追加。
+「案件情報の登録・編集」「必要スキルの設定」「案件への社員アサイン」までを実装し、
+「社員とのマッチング率算出」「稼働状況管理」は今後の段階で追加していく。
+閲覧・追加・編集・削除のすべてを管理者のみに限定する（Equipmentと異なり閲覧も管理者限定）。
+
+| テスト名 | 確認している仕様 |
+|---|---|
+| `CreateProject_RequiresLogin` | 未ログイン状態で追加しようとすると401エラーになる。 |
+| `CreateProject_AsNonAdmin_Fails` | 一般メンバーが追加しようとすると403エラーになる。 |
+| `ListProjects_AsNonAdmin_Fails` | 一覧の閲覧も一般メンバーには開放しない（403エラー。Equipmentの一覧閲覧とは異なる方針）。 |
+| `CreateProject_AsAdmin_Succeeds` | 管理者は案件を必要スキル付きで追加できる。ステータス未指定時のデフォルトは「募集中(`Recruiting`)」。 |
+| `UpdateProject_ReplacesRequiredSkills` | 必要スキル(`required_skills`)を送って更新すると、既存の必要スキルが全件入れ替わる（個別の追加・削除APIは持たない）。 |
+| `DeleteProject_AsAdmin_Succeeds` | 管理者は案件を削除できる。削除後は該当IDの取得が404になる。 |
+| `CreateAssignment_AsAdmin_Succeeds` | 管理者はメンバーを案件にアサインできる（`user_id`・任意の稼働開始日/終了予定日を指定）。レスポンスの`assignments`に反映される。 |
+| `CreateAssignment_AsNonAdmin_Fails` | 一般メンバーがアサインしようとすると403エラーになる。 |
+| `DeleteAssignment_AsAdmin_RemovesIt` | 管理者はアサインを解除できる。解除後は案件の`assignments`からも消える。 |
+
+### このコードから分かる仕様（補足）
+- 案件に必要なスキルは`ProjectRequiredSkill`（名前＋必要習熟レベルA〜D、レベル不問ならnull）で持ち、
+  社員の保有スキル`ProfileSkill`と同じ形式にしている。これは今後のマッチング率算出で、両者を
+  スキル名で突き合わせる処理を単純化するため（ユーザー指示により決定）。
+- 進行状況（`ProjectStatus`）は「募集中(`Recruiting`)/進行中(`InProgress`)/終了(`Finished`)」の3段階。
+- 案件へのアサイン(`ProjectAssignment`)は、案件×ユーザーの多対多の中間テーブル。1人のメンバーが
+  同じ案件に複数回アサインされること（稼働期間をずらして複数回参加する等）も許可しており、
+  一意制約は設けていない（ユーザー指示により決定）。
+- アサインごとに稼働開始日・終了予定日を持てる（案件全体の期間`Project.StartDate/EndDate`とは別。
+  例: 案件全体は4月〜12月だが、特定のメンバーは6月からの途中参加、等を表現できる）。
+- アサインの編集APIはどのメンバーかという点(`UserId`)自体の変更は想定しておらず、稼働期間のみ
+  変更できる（割り当て先を変えたい場合は一度削除して登録し直す運用）。
+- 案件を削除すると紐づくアサインも自動的にカスケード削除される。ユーザーを削除した場合も同様に、
+  そのユーザーのアサイン記録はカスケード削除される（Equipmentの貸与者と異なり、記録を残す必要が
+  無いと判断したため）。
+- 案件を削除すると紐づく必要スキルも自動的にカスケード削除される（`Project:ProjectRequiredSkill`）。
+- `/projects`画面自体はログイン中ユーザー全員に表示されうるが、一覧取得APIが管理者以外を
+  401/403で拒否するため、一般メンバーがアクセスすると自動的に`/tasks`へ戻される
+  （`wwwroot/js/projects.js`の`loadProjectList`参照）。
 
 ---
 

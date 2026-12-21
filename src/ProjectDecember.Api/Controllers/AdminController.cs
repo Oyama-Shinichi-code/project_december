@@ -175,4 +175,39 @@ public class AdminController : ControllerBase
             Profile = response,
         });
     }
+
+    /// <summary>
+    /// 指定したユーザーのプロフィールを、案件提案先企業に送るためのExcelファイル(.xlsx)として
+    /// ダウンロードする（管理者のみ）。ProfileController.ExportMyProfileExcelと同じ変換処理
+    /// （ProfileExcelExporter）を使い、対象ユーザーが異なるだけで出力内容の方針は同じ。
+    /// </summary>
+    [HttpGet("users/{userId:int}/profile/export/excel")]
+    public async System.Threading.Tasks.Task<IActionResult> ExportUserProfileExcel(int userId)
+    {
+        var (_, error) = await EnsureAdminAsync();
+        if (error is not null)
+        {
+            return error;
+        }
+
+        var target = await _db.Users.FindAsync(userId);
+        if (target is null)
+        {
+            return NotFound(new { detail = "User not found" });
+        }
+
+        var profile = await _db.Profiles
+            .Include(p => p.Skills)
+            .Include(p => p.Certifications)
+            .Include(p => p.WorkHistories)
+            .Include(p => p.Educations)
+            .Include(p => p.Employments)
+            .FirstOrDefaultAsync(p => p.UserId == userId);
+
+        profile ??= new Profile { UserId = userId };
+
+        var fileBytes = ProfileExcelExporter.Export(profile);
+        var fileName = ProfileController.BuildExcelFileName(profile.FullName);
+        return File(fileBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
+    }
 }

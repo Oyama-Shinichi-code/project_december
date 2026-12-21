@@ -1,0 +1,148 @@
+@* このファイルについて: URL "/projects" の案件管理画面。2026-12-21、ユーザー指示により
+   「案件管理・社員マッチングシステム」の第一段階として追加。案件情報の登録・編集・削除、
+   必要スキル（スキル名＋必要習熟レベル）の設定を行う。
+   管理者のみがこの画面を使える想定のため、ページ自体には権限チェックを書かず、
+   js/projects.js側でログイン中ユーザーが管理者でなければ/tasksへ追い返す
+   （Pages/AdminUsers.cshtmlと同じ方針。マッチング率算出・アサイン・稼働状況管理は
+   今後の段階で追加していく）。 *@
+@page "/projects"
+@using ProjectDecember.Api.Services
+@inject StaticFileVersionProvider StaticVersion
+@{
+    ViewData["Title"] = "案件管理 - project_december";
+}
+
+<div class="card card-wide">
+    <h2>案件管理</h2>
+    <p id="project-error-message" class="error-message" hidden></p>
+
+    <!-- 案件の新規登録フォーム。 -->
+    <form id="project-create-form" class="task-create-form form-panel">
+        <div class="task-create-row">
+            <input type="text" id="project-name-input" placeholder="案件名（必須）" required maxlength="100">
+            <input type="text" id="project-client-input" placeholder="クライアント名（任意）" maxlength="100">
+        </div>
+        <div class="task-create-row">
+            <label>開始日 <input type="date" id="project-start-date-input"></label>
+            <label>終了予定日 <input type="date" id="project-end-date-input"></label>
+            <select id="project-status-select">
+                <option value="Recruiting">募集中</option>
+                <option value="InProgress">進行中</option>
+                <option value="Finished">終了</option>
+            </select>
+        </div>
+        <textarea id="project-description-input" placeholder="案件概要・業務内容（任意）" maxlength="1000"></textarea>
+
+        <!-- 必要スキルの入力欄。行を動的に追加・削除できる（Profile.cshtmlの自由入力スキル欄と同じ考え方）。 -->
+        <div class="project-skill-section">
+            <h4>必要スキル</h4>
+            <div id="project-create-skill-list"></div>
+            <button type="button" id="project-create-add-skill-button">＋ スキルを追加</button>
+        </div>
+
+        <button type="submit">案件を追加</button>
+    </form>
+
+    <!-- 案件一覧。 -->
+    <ul id="project-list" class="project-list"></ul>
+    <p id="project-empty-message" class="equipment-empty-message" hidden>登録されている案件はありません。</p>
+</div>
+
+<!-- 必要スキル1行分の入力テンプレート（新規登録フォーム・編集フォームの両方で使い回す）。 -->
+<template id="project-skill-row-template">
+    <div class="project-skill-row">
+        <input type="text" class="project-skill-name-input" placeholder="スキル名（例: C#）" maxlength="50">
+        <select class="project-skill-level-select">
+            <option value="">レベル不問</option>
+            <option value="A">A</option>
+            <option value="B">B</option>
+            <option value="C">C</option>
+            <option value="D">D</option>
+        </select>
+        <button type="button" class="project-skill-remove-button">削除</button>
+    </div>
+</template>
+
+<!-- アサイン1件分の表示テンプレート（メンバー名・稼働期間・解除ボタン）。 -->
+<template id="project-assignment-item-template">
+    <li class="project-assignment-item">
+        <span class="project-assignment-username"></span>
+        <span class="project-assignment-period"></span>
+        <button type="button" class="project-assignment-delete-button">解除</button>
+    </li>
+</template>
+
+<!-- 案件1件分の表示テンプレート。 -->
+<template id="project-item-template">
+    <li class="project-item">
+        <!-- 表示モード -->
+        <div class="project-body">
+            <div class="project-header-row">
+                <span class="project-name"></span>
+                <span class="project-status-badge"></span>
+            </div>
+            <div class="project-meta-row">
+                <span class="project-client"></span>
+                <span class="project-period"></span>
+            </div>
+            <p class="project-description"></p>
+            <div class="project-skill-badges"></div>
+
+            <!-- アサイン済みメンバーの一覧と、新規アサイン用フォーム。2026-12-21、ユーザー指示により
+                 「案件への社員アサイン」機能として追加。メンバー候補はjs/projects.js側で
+                 /api/admin/users から取得して<select>の選択肢として埋め込む。 -->
+            <div class="project-assignment-section">
+                <h4>アサイン済みメンバー</h4>
+                <ul class="project-assignment-list"></ul>
+                <p class="project-assignment-empty-message">アサインされているメンバーはいません。</p>
+                <form class="project-assignment-create-form">
+                    <select class="project-assignment-user-select" required>
+                        <option value="">メンバーを選択</option>
+                    </select>
+                    <label>開始日 <input type="date" class="project-assignment-start-date-input"></label>
+                    <label>終了予定日 <input type="date" class="project-assignment-end-date-input"></label>
+                    <button type="submit">アサイン</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 編集モード: 最初はhiddenにしておき、「編集」ボタンを押したときだけ表示する
+             （Pages/Equipment.cshtmlの.equipment-edit-formと同じ考え方）。 -->
+        <form class="project-edit-form" hidden>
+            <div class="task-create-row">
+                <input type="text" class="project-edit-name-input" required maxlength="100">
+                <input type="text" class="project-edit-client-input" placeholder="クライアント名（任意）" maxlength="100">
+            </div>
+            <div class="task-create-row">
+                <label>開始日 <input type="date" class="project-edit-start-date-input"></label>
+                <label>終了予定日 <input type="date" class="project-edit-end-date-input"></label>
+                <select class="project-edit-status-select">
+                    <option value="Recruiting">募集中</option>
+                    <option value="InProgress">進行中</option>
+                    <option value="Finished">終了</option>
+                </select>
+            </div>
+            <textarea class="project-edit-description-input" placeholder="案件概要・業務内容（任意）" maxlength="1000"></textarea>
+            <div class="project-skill-section">
+                <h4>必要スキル</h4>
+                <div class="project-edit-skill-list"></div>
+                <button type="button" class="project-edit-add-skill-button">＋ スキルを追加</button>
+            </div>
+            <div class="task-edit-buttons">
+                <button type="submit" class="project-edit-save-button">保存</button>
+                <button type="button" class="project-edit-cancel-button">キャンセル</button>
+            </div>
+        </form>
+
+        <div class="project-actions">
+            <button type="button" class="project-edit-button">編集</button>
+            <button type="button" class="project-delete-button">削除</button>
+        </div>
+    </li>
+</template>
+
+@section Scripts {
+    <script src="/js/api.js?v=@StaticVersion.GetVersion("js/api.js")"></script>
+    <script src="/js/header.js?v=@StaticVersion.GetVersion("js/header.js")"></script>
+    <script src="/js/projects.js?v=@StaticVersion.GetVersion("js/projects.js")"></script>
+}

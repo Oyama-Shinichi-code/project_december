@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using ClosedXML.Excel;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace ProjectDecember.Api.Tests;
@@ -232,5 +233,65 @@ public class ProfileTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(JsonValueKind.Null, body.GetProperty("minutes_from_nearest_station").ValueKind);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task ExportExcel_RequiresLogin()
+    {
+        // 未ログイン状態でExcel出力しようとすると401になることを確認する。
+        var client = CreateClientWithCookies();
+
+        var response = await client.GetAsync("/api/profile/export/excel");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task ExportExcel_ReturnsXlsxContainingProfileDataButNotRequestFields()
+    {
+        // 自己PR・氏名などを含む出力項目がExcelシートに含まれる一方、
+        // 本人希望記入欄（自社管理者向けの参考情報）は企業向け資料のため出力されないことを確認する。
+        var client = CreateClientWithCookies();
+        await RegisterAndLoginAsync(client, "profileuser_export1");
+
+        await client.PutAsJsonAsync("/api/profile", new
+        {
+            full_name = "山田太郎",
+            self_pr = "責任感を持って業務に取り組みます。",
+            desired_work_content = "この文言は企業向け資料には出てはいけない希望欄の内容です",
+            skills = new[]
+            {
+                new { category = "開発言語", name = "C#", level = "B" },
+            },
+        });
+
+        var response = await client.GetAsync("/api/profile/export/excel");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            response.Content.Headers.ContentType?.MediaType);
+
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        using var stream = new MemoryStream(bytes);
+        using var workbook = new XLWorkbook(stream);
+        var sheet = workbook.Worksheets.First();
+        var allText = string.Join("\n", sheet.CellsUsed().Select(c => c.GetString()));
+
+        Assert.Contains("山田太郎", allText);
+        Assert.Contains("責任感を持って業務に取り組みます。", allText);
+        Assert.Contains("C#", allText);
+        Assert.DoesNotContain("この文言は企業向け資料には出てはいけない希望欄の内容です", allText);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task ExportExcel_ForOtherUser_RequiresAdmin()
+    {
+        // 一般メンバーが他ユーザーのExcel出力エンドポイントを叩いても403になることを確認する。
+        var client = CreateClientWithCookies();
+        await RegisterAndLoginAsync(client, "profileuser_export2");
+
+        var response = await client.GetAsync("/api/admin/users/1/profile/export/excel");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 }

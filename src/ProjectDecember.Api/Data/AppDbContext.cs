@@ -49,6 +49,18 @@ public class AppDbContext : DbContext
     // 2026-12-17、ユーザー指示により社内設備・備品管理機能を追加した際に追加。Models/Equipment.cs参照。
     public DbSet<Equipment> Equipments => Set<Equipment>();
 
+    // Projects（案件）テーブルへのアクセス窓口。
+    // 2026-12-21、ユーザー指示により案件管理・社員マッチング機能を追加した際に追加。Models/Project.cs参照。
+    public DbSet<Project> Projects => Set<Project>();
+
+    // 案件に紐づく必要スキル（1案件に対して複数件）。
+    public DbSet<ProjectRequiredSkill> ProjectRequiredSkills => Set<ProjectRequiredSkill>();
+
+    // 案件へのメンバーアサイン（案件:ユーザー = 多:多の中間テーブル）。
+    // 2026-12-21、ユーザー指示により「案件への社員アサイン」機能を追加した際に追加。
+    // Models/ProjectAssignment.cs参照。
+    public DbSet<ProjectAssignment> ProjectAssignments => Set<ProjectAssignment>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // ユーザー名は重複登録を防ぐため一意制約を付ける（検索も多いため自動的にインデックスも張られる）。
@@ -168,5 +180,31 @@ public class AppDbContext : DbContext
             .WithMany()
             .HasForeignKey(e => e.CurrentBorrowerId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        // Project:ProjectRequiredSkill = 1:多。案件を削除すると紐づく必要スキルも自動的に削除される
+        // （Profile:ProfileSkillと同じ方針。2026-12-21、ユーザー指示により案件管理・社員マッチング
+        // 機能を追加した際に追加）。
+        modelBuilder.Entity<ProjectRequiredSkill>()
+            .HasOne(s => s.Project)
+            .WithMany(p => p.RequiredSkills)
+            .HasForeignKey(s => s.ProjectId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Project:ProjectAssignment = 1:多。案件を削除すると紐づくアサインも自動的に削除される
+        // （2026-12-21、ユーザー指示により「案件への社員アサイン」機能を追加した際に追加）。
+        modelBuilder.Entity<ProjectAssignment>()
+            .HasOne(a => a.Project)
+            .WithMany(p => p.Assignments)
+            .HasForeignKey(a => a.ProjectId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // User:ProjectAssignment = 1:多。ユーザーを削除すると、そのユーザーのアサイン記録も
+        // 自動的に削除される（退職等でユーザー自体が消えた場合、アサイン記録だけ残しても
+        // 意味がないため。Equipment.CurrentBorrowerのSetNullとは異なり、ここはCascadeにする）。
+        modelBuilder.Entity<ProjectAssignment>()
+            .HasOne(a => a.User)
+            .WithMany()
+            .HasForeignKey(a => a.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

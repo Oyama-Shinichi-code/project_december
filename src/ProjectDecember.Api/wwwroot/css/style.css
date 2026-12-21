@@ -912,7 +912,8 @@ form button:hover {
 
 .profile-edit-button,
 .profile-save-button,
-.profile-cancel-button {
+.profile-cancel-button,
+.profile-export-excel-button {
     border: none;
     border-radius: 4px;
     padding: 6px 14px;
@@ -929,6 +930,12 @@ form button:hover {
 .profile-cancel-button {
     background-color: #e5e5e5;
     color: #333;
+}
+
+/* Excel出力ボタンは編集系のボタンと役割が異なるため、別の色（Excelのブランドカラーに近い緑）で区別する。 */
+.profile-export-excel-button {
+    background-color: #1d6f42;
+    color: white;
 }
 
 .save-message {
@@ -1702,4 +1709,290 @@ form button:hover {
 
 .wiki-link-list a:hover {
     text-decoration: underline;
+}
+
+/* ==== 案件管理画面（Pages/Projects.cshtml）====
+   2026-12-21、ユーザー指示により案件管理・社員マッチング機能の第一段階として追加。
+   レイアウト・編集モードの考え方はEquipment.cshtml/equipment.jsのものを踏襲している。 */
+
+.project-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.project-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.project-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    /* flexアイテムはデフォルトでmin-width: autoのため、長い文字列(改行なしの英数字連続等)が
+       入ると折り返されずに親(.project-item)ごと横に広がり続けてしまう。min-width: 0を指定して
+       このflexアイテム自体の最小幅の制約を外し、代わりに.project-name/.project-descriptionの
+       word-break等で折り返しを効かせる（.profile-list-table td のコメントと同じ原因・対策）。 */
+    min-width: 0;
+}
+
+.project-header-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.project-name {
+    font-size: 15px;
+    font-weight: bold;
+    /* 案件名が長い場合に折り返す（タスク一覧の.task-titleと同じ対策。
+       2026-12-21、長文入力時に横あふれする不具合を修正）。 */
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+
+.project-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: #999;
+    /* クライアント名が長い場合に横あふれせず折り返せるよう、行自体の折り返しも許可する
+       （子要素の.project-client/.project-periodにもword-break等を指定している）。 */
+    flex-wrap: wrap;
+}
+
+.project-client,
+.project-period {
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+
+.project-description {
+    font-size: 13px;
+    color: #555;
+    margin: 2px 0;
+    /* 長文でも横に伸び続けず折り返す（CLAUDE.md記載の過去の文字あふれ不具合と同じ対策）。 */
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* 進行状況バッジ（募集中/進行中/終了）。equipment.jsの状態バッジと同じ色分けの考え方
+   （募集中=中立的な青、進行中=緑、終了=グレー）。 */
+.project-status-badge {
+    display: inline-block;
+    font-size: 11px;
+    border-radius: 10px;
+    padding: 2px 8px;
+}
+
+.project-status-badge.is-project-status-recruiting {
+    color: #2563a0;
+    background-color: #e8f1fa;
+}
+
+.project-status-badge.is-project-status-in-progress {
+    color: #2d6a4f;
+    background-color: #e6f2ec;
+}
+
+.project-status-badge.is-project-status-finished {
+    color: #666;
+    background-color: #eee;
+}
+
+.project-skill-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.project-skill-badge {
+    display: inline-block;
+    font-size: 11px;
+    border-radius: 10px;
+    padding: 2px 8px;
+    color: #555;
+    background-color: #f0f0f0;
+}
+
+.project-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.project-edit-button,
+.project-delete-button {
+    padding: 6px 12px;
+    border: 1px solid #2d6a4f;
+    border-radius: 4px;
+    background: white;
+    color: #2d6a4f;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.project-delete-button {
+    border-color: #c0392b;
+    color: #c0392b;
+}
+
+/* 案件の編集フォーム（「編集」ボタンを押したときだけ表示される部分）。 */
+.project-edit-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 10px;
+    flex: 1;
+}
+
+/* display:flexのままだとhidden属性より優先されてしまうため、明示的に上書きする
+   （CLAUDE.md参照。新規に書くクラスなので最初からこのルールも一緒に用意しておく）。 */
+.project-edit-form[hidden] {
+    display: none;
+}
+
+.project-edit-name-input,
+.project-edit-client-input,
+.project-edit-description-input {
+    padding: 6px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 13px;
+}
+
+.project-edit-description-input {
+    width: 100%;
+    min-height: 60px;
+    resize: vertical;
+}
+
+/* 必要スキルの入力行（新規登録フォーム・編集フォーム共通）。 */
+.project-skill-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.project-skill-section h4 {
+    margin: 4px 0 0 0;
+    font-size: 13px;
+    color: #666;
+}
+
+.project-skill-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.project-skill-name-input {
+    flex: 1;
+    /* flex:1だけだと、input要素が本来持つデフォルト幅（size=20相当）がflex-basisの基準になり、
+       隣のselect/buttonに押されてほとんど幅が無いまま表示されてしまう
+       （.task-create-row-main inputのmin-widthと同じ対策。2026-12-21、必要スキル入力欄が
+       狭すぎて入力内容が見えない不具合を修正）。 */
+    min-width: 120px;
+    padding: 6px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 13px;
+}
+
+.project-skill-level-select {
+    padding: 4px 6px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 13px;
+}
+
+.project-skill-remove-button,
+#project-create-add-skill-button,
+.project-edit-add-skill-button {
+    padding: 4px 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background: white;
+    font-size: 12px;
+    cursor: pointer;
+    align-self: flex-start;
+}
+
+/* 案件へのメンバーアサイン欄（2026-12-21、ユーザー指示により「案件への社員アサイン」機能として追加）。 */
+.project-assignment-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.project-assignment-section h4 {
+    margin: 4px 0 0 0;
+    font-size: 13px;
+    color: #666;
+}
+
+.project-assignment-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.project-assignment-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    padding: 4px 0;
+}
+
+.project-assignment-username {
+    font-weight: bold;
+}
+
+.project-assignment-period {
+    color: #999;
+    font-size: 12px;
+}
+
+.project-assignment-delete-button {
+    padding: 2px 10px;
+    border: 1px solid #c0392b;
+    border-radius: 4px;
+    background: white;
+    color: #c0392b;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.project-assignment-empty-message {
+    font-size: 12px;
+    color: #999;
+    margin: 0;
+}
+
+.project-assignment-create-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.project-assignment-user-select {
+    padding: 4px 6px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 13px;
 }

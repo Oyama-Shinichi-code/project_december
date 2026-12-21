@@ -43,6 +43,7 @@ const profileEducationListEl = document.getElementById("profile-education-list")
 const profileEmploymentListEl = document.getElementById("profile-employment-list");
 const profileAddEducationButton = document.getElementById("profile-add-education-button");
 const profileAddEmploymentButton = document.getElementById("profile-add-employment-button");
+const profileExportExcelButton = document.getElementById("profile-export-excel-button");
 
 // サーバーから取得した最新のプロフィール（キャンセル時に編集前の状態へ戻すために保持しておく）。
 let currentProfile = null;
@@ -533,6 +534,45 @@ profileSaveButton.addEventListener("click", async () => {
     renderProfile(result.data);
     profileSaveMessageEl.textContent = "保存しました";
     profileSaveMessageEl.hidden = false;
+});
+
+// 「Excel出力」ボタン: プロフィール内容を案件提案先企業向けのExcel(.xlsx)としてダウンロードする。
+// api.jsのapiRequest()はJSON専用（レスポンスを常にJSONとしてパースする）ため、
+// ファイルダウンロードであるこの処理だけはfetch()を直接使う。
+// 自分のプロフィール画面ならGET /api/profile/export/excel、管理者による他ユーザー閲覧画面
+// （?userId=付き）ならGET /api/admin/users/{userId}/profile/export/excel を呼び分ける
+// （どちらも中身はProfileExcelExporterで同じ変換処理）。
+profileExportExcelButton.addEventListener("click", async () => {
+    profileErrorMessageEl.hidden = true;
+
+    const exportUrl = isViewOnlyMode
+        ? `/api/admin/users/${viewingUserId}/profile/export/excel`
+        : "/api/profile/export/excel";
+
+    const response = await fetch(exportUrl, { method: "GET", credentials: "same-origin" });
+
+    if (!response.ok) {
+        profileErrorMessageEl.textContent = "Excel出力に失敗しました";
+        profileErrorMessageEl.hidden = false;
+        return;
+    }
+
+    // レスポンスヘッダーのContent-Dispositionからファイル名を取り出す
+    // （サーバー側でUTF-8のファイル名をfilename*=UTF-8''...の形式で付与しているため、
+    // decodeURIComponentでデコードして元の日本語ファイル名に戻す）。
+    const disposition = response.headers.get("Content-Disposition") || "";
+    const fileNameMatch = disposition.match(/filename\*=UTF-8''([^;]+)/);
+    const fileName = fileNameMatch ? decodeURIComponent(fileNameMatch[1]) : "スキルシート.xlsx";
+
+    const blob = await response.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = blobUrl;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(blobUrl);
 });
 
 // 「＋ 資格を追加」「＋ 作業経歴を追加」ボタン: 空の行を1件追加する。

@@ -42,6 +42,10 @@
             <a href="/stats">タスク統計</a>
             <a href="/profile">プロフィール</a>
             <a id="header-admin-link" href="/admin/users" hidden>メンバー管理</a>
+            <!-- 案件管理（/projects）。2026-12-21、ユーザー指示により案件管理・社員マッチング機能を
+                 追加した際に「メンバー管理」の次に追加。登録・編集・削除に加え閲覧も管理者のみのため、
+                 メンバー管理リンクと同様に常にhiddenにしておき、header.js側で管理者の場合だけ表示する。 -->
+            <a id="header-projects-link" href="/projects" hidden>案件管理</a>
             <!-- 社内設備・備品管理（/equipment）。2026-12-17、ユーザー指示により「メンバー管理」の次に追加。
                  閲覧はログイン中の全ユーザーが行えるため、メンバー管理リンクと違って常に表示する
                  （追加・編集・削除が管理者のみという権限分けは画面側(Equipment.cshtml)で行う）。 -->

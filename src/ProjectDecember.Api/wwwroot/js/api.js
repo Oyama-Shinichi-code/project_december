@@ -160,4 +160,31 @@ const api = {
 
     // ログイン中ユーザー自身が、自分が借りている備品を返却する。EquipmentController.ReturnEquipment に対応。
     returnEquipment: (equipmentId) => apiRequest(`/api/equipment/${equipmentId}/return`, "POST"),
+
+    // 案件の一覧を取得する（管理者専用）。ProjectController.ListProjects に対応
+    // （2026-12-21、ユーザー指示により案件管理・社員マッチング機能を追加した際に追加）。
+    listProjects: () => apiRequest("/api/projects", "GET"),
+
+    // 案件を新規登録する（管理者専用）。ProjectController.CreateProject に対応。
+    // requiredSkillsは [{ name: "C#", required_level: "A" }, ...] の形の配列。
+    createProject: (fields) => apiRequest("/api/projects", "POST", fields),
+
+    // 案件情報を部分更新する（管理者専用。fieldsに渡したキーだけが更新される）。
+    // ProjectController.UpdateProject に対応。
+    updateProject: (projectId, fields) => apiRequest(`/api/projects/${projectId}`, "PATCH", fields),
+
+    // 案件を削除する（管理者専用）。ProjectController.DeleteProject に対応。
+    deleteProject: (projectId) => apiRequest(`/api/projects/${projectId}`, "DELETE"),
+
+    // 案件にメンバーをアサインする（管理者専用）。ProjectController.CreateAssignment に対応
+    // （2026-12-21、ユーザー指示により「案件への社員アサイン」機能を追加した際に追加）。
+    createAssignment: (projectId, fields) => apiRequest(`/api/projects/${projectId}/assignments`, "POST", fields),
+
+    // アサインの稼働期間を編集する（管理者専用）。ProjectController.UpdateAssignment に対応。
+    updateAssignment: (projectId, assignmentId, fields) =>
+        apiRequest(`/api/projects/${projectId}/assignments/${assignmentId}`, "PATCH", fields),
+
+    // アサインを解除する（管理者専用）。ProjectController.DeleteAssignment に対応。
+    deleteAssignment: (projectId, assignmentId) =>
+        apiRequest(`/api/projects/${projectId}/assignments/${assignmentId}`, "DELETE"),
 };
