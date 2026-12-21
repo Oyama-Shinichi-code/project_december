@@ -1612,6 +1612,53 @@ form button:hover {
     white-space: nowrap;
 }
 
+/* ピン留め（お気に入り）機能。2026-12-21、ユーザー指示により追加した。
+   本文中の各リンクの横にある☆/★ボタン（.wiki-pin-btn）と、
+   ページ上部に表示される「よく見るリンク」欄（.wiki-pinned-section）の見た目を定義する。 */
+.wiki-pin-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+    color: #bbb;
+    margin-left: 4px;
+    padding: 0 2px;
+    vertical-align: middle;
+}
+
+.wiki-pin-btn:hover {
+    color: #e0a800;
+}
+
+/* ピン留め済みのボタンは常に金色で表示し、未ピン留めのもの（グレー）と見分けられるようにする。 */
+.wiki-pin-btn.pinned {
+    color: #e0a800;
+}
+
+.wiki-pinned-section {
+    margin: 12px 0 24px 0;
+    padding: 12px 16px;
+    background-color: #fff8e6;
+    border: 1px solid #f0d78c;
+    border-radius: 6px;
+}
+
+.wiki-pinned-section h3 {
+    margin: 0 0 8px 0;
+    font-size: 15px;
+}
+
+.wiki-pinned-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.wiki-pinned-list li {
+    padding: 2px 0;
+}
+
 /* A・Bの大見出し単位で区切る。 */
 .wiki-section {
     margin-top: 24px;

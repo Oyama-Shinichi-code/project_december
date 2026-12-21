@@ -118,3 +118,147 @@ function setupWikiSearch() {
 }
 
 setupWikiSearch();
+
+// === ここからピン留め（お気に入り）機能（2026-12-21、ユーザー指示により追加） ===
+// 「よく見るリンク」をブラウザのlocalStorageに保存しておき、ページ上部にまとめて表示する機能。
+// localStorageはブラウザ（端末）ごとに保存される領域で、サーバー側のDBは一切使わない
+// （「ユーザーごとに記憶したい」という要望に対して、DB設計を変更せずに済む簡易的な実現方法）。
+// このページのリンク項目は160件以上あり、1件ずつHTMLにピン留めボタンを書くのは非現実的なため、
+// ページ読み込み時にJS側で全リンク項目を走査し、動的にピン留めボタン（☆/★）を追加する。
+
+const WIKI_PINNED_STORAGE_KEY = "wiki-pinned-links";
+
+/**
+ * localStorageから、ピン留め済みリンクの配列を読み込む。
+ * 配列の各要素は { href: "リンク先URL", text: "表示名" } の形。
+ */
+function loadPinnedLinks() {
+    try {
+        const raw = localStorage.getItem(WIKI_PINNED_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+        // 万が一localStorageの中身が壊れていても、ページ全体が動かなくなることは避けたいので、
+        // その場合は「ピン留めなし」として扱う。
+        return [];
+    }
+}
+
+/** ピン留め済みリンクの配列をlocalStorageに保存する。 */
+function savePinnedLinks(pinnedLinks) {
+    localStorage.setItem(WIKI_PINNED_STORAGE_KEY, JSON.stringify(pinnedLinks));
+}
+
+/** 指定したURL（href）が、現在ピン留めされているかどうかを返す。 */
+function isPinned(href, pinnedLinks) {
+    return pinnedLinks.some((item) => item.href === href);
+}
+
+/**
+ * ピン留めのON/OFFを切り替える。
+ * まだピン留めされていなければ追加し、既にピン留めされていれば一覧から取り除く。
+ */
+function togglePin(href, text) {
+    let pinnedLinks = loadPinnedLinks();
+    if (isPinned(href, pinnedLinks)) {
+        pinnedLinks = pinnedLinks.filter((item) => item.href !== href);
+    } else {
+        pinnedLinks.push({ href: href, text: text });
+    }
+    savePinnedLinks(pinnedLinks);
+    refreshPinButtonStates(pinnedLinks);
+    renderPinnedSection(pinnedLinks);
+}
+
+/**
+ * 本文中にある全てのピン留めボタンの見た目（☆＝未ピン留め／★＝ピン留め済み）を、
+ * 現在の保存状態に合わせて更新する（ページ上部の「よく見るリンク」欄とは別に、
+ * 本文側に元々ある☆ボタンの表示を揃えるためのもの）。
+ */
+function refreshPinButtonStates(pinnedLinks) {
+    document.querySelectorAll(".wiki-pin-btn").forEach((btn) => {
+        const href = btn.dataset.href;
+        const pinned = isPinned(href, pinnedLinks);
+        btn.textContent = pinned ? "★" : "☆";
+        btn.classList.toggle("pinned", pinned);
+        btn.setAttribute("aria-label", pinned ? "ピン留めを外す" : "ピン留めする");
+    });
+}
+
+/**
+ * 画面上部の「よく見るリンク」欄（#wiki-pinned-section）を、現在のピン留め状態に合わせて
+ * 一から作り直す（件数が少ないため、差分更新ではなく毎回作り直す単純な実装にしている）。
+ */
+function renderPinnedSection(pinnedLinks) {
+    const section = document.getElementById("wiki-pinned-section");
+    const list = document.getElementById("wiki-pinned-list");
+    if (!section || !list) {
+        return;
+    }
+
+    list.textContent = ""; // 既存の表示をクリアしてから作り直す
+
+    pinnedLinks.forEach((item) => {
+        const li = document.createElement("li");
+
+        const link = document.createElement("a");
+        link.href = item.href;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = item.text;
+        li.appendChild(link);
+
+        // この欄の中のボタンは「ピン留めを外す」専用（常に★表示）。
+        const unpinBtn = document.createElement("button");
+        unpinBtn.type = "button";
+        unpinBtn.className = "wiki-pin-btn pinned";
+        unpinBtn.textContent = "★";
+        unpinBtn.title = "ピン留めを外す";
+        unpinBtn.setAttribute("aria-label", "ピン留めを外す");
+        unpinBtn.addEventListener("click", () => togglePin(item.href, item.text));
+        li.appendChild(unpinBtn);
+
+        list.appendChild(li);
+    });
+
+    // ピン留めが1件も無い場合は欄自体を非表示にする。hidden属性は使わず、直接style.displayを
+    // 操作している（hidden属性はdisplay指定を持つクラスと組み合わせると効かなくなることがある
+    // という既知の問題があるため、それを避けて確実に表示・非表示を切り替える）。
+    section.style.display = pinnedLinks.length > 0 ? "" : "none";
+}
+
+/**
+ * ファイルリンク（<ul class="wiki-link-list">内の<li><a>）と、見出し自体がリンクになっている
+ * 項目（<h4>/<h5>/<h6>の直接の子が<a>になっているもの）の両方に対して、
+ * ピン留め用の☆/★ボタンをページ読み込み時に動的に追加する。
+ */
+function setupPinButtons() {
+    const pinnedLinks = loadPinnedLinks();
+
+    const linkElements = [
+        ...document.querySelectorAll(".wiki-link-list > li > a"),
+        ...document.querySelectorAll(".wiki-section h4 > a, .wiki-section h5 > a, .wiki-section h6 > a"),
+    ];
+
+    linkElements.forEach((a) => {
+        const href = a.getAttribute("href");
+        const text = a.textContent.trim();
+        const pinned = isPinned(href, pinnedLinks);
+
+        const pinBtn = document.createElement("button");
+        pinBtn.type = "button";
+        pinBtn.className = pinned ? "wiki-pin-btn pinned" : "wiki-pin-btn";
+        pinBtn.dataset.href = href;
+        pinBtn.textContent = pinned ? "★" : "☆";
+        pinBtn.setAttribute("aria-label", pinned ? "ピン留めを外す" : "ピン留めする");
+        pinBtn.addEventListener("click", () => togglePin(href, text));
+
+        // <a>の内側ではなく直後（兄弟要素として）挿入する。<a>の中にボタンを入れてしまうと、
+        // ボタンをクリックしたつもりが<a>のクリック領域にも含まれてしまい、
+        // ピン留め操作のはずがリンク先に遷移してしまう事故が起きるため。
+        a.insertAdjacentElement("afterend", pinBtn);
+    });
+
+    renderPinnedSection(pinnedLinks);
+}
+
+setupPinButtons();

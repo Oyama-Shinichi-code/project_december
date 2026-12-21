@@ -35,6 +35,17 @@
         <span id="wiki-search-count" class="wiki-search-count"></span>
     </div>
 
+    <!-- よく見るリンクのピン留め機能（2026-12-21、ユーザー指示により追加）。
+         各リンクの横に表示される☆ボタンでピン留め/解除でき、ピン留めしたリンクはここに集約表示される。
+         保存先はサーバーのDBではなくブラウザのlocalStorage（端末・ブラウザごとに個別に保存される）。
+         ピン留めボタン自体は全リンクに対してJS側（js/wiki.js）が動的に挿入する
+         （160件以上あるリンク全てに手動でボタンをHTML追加するのは非現実的なため）。
+         ピン留めが1件もない場合はJS側でこの欄自体を非表示にする。 -->
+    <div id="wiki-pinned-section" class="wiki-pinned-section">
+        <h3>📌 よく見るリンク</h3>
+        <ul id="wiki-pinned-list" class="wiki-pinned-list"></ul>
+    </div>
+
     <!-- 以下、SharePoint内の資料構成（大見出しA/B、>以下の階層見出し）をそのままHTMLの見出し階層に
          変換したもの。見出しの文字列・階層構造・リンク先URLは、ユーザーから提供された一覧を
          そのまま使用している（2026-12-18時点のSharePoint構成）。 -->
