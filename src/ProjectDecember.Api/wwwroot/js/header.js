@@ -15,6 +15,7 @@ const headerRoleBadgeEl = document.getElementById("header-role-badge");
 const headerLogoutButtonEl = document.getElementById("header-logout-button");
 const headerNavEl = document.getElementById("header-nav");
 const headerAdminLinkEl = document.getElementById("header-admin-link");
+const headerProjectsLinkEl = document.getElementById("header-projects-link");
 
 // UserRole列挙型（Models/UserRole.cs）の値。Admin=1。
 // JSON側はSnakeCaseNamingPolicyでプロパティ名のみ変換されるため、値（数値）はそのまま。
@@ -40,8 +41,9 @@ async function initHeader() {
     headerRoleBadgeEl.textContent = result.data.role === ADMIN_ROLE_VALUE ? "管理者" : "メンバー";
     headerRoleBadgeEl.classList.toggle("role-badge-admin", result.data.role === ADMIN_ROLE_VALUE);
 
-    // 管理者の場合のみ、メンバー管理ページへのリンクを表示する。
+    // 管理者の場合のみ、メンバー管理・案件管理ページへのリンクを表示する。
     headerAdminLinkEl.hidden = result.data.role !== ADMIN_ROLE_VALUE;
+    headerProjectsLinkEl.hidden = result.data.role !== ADMIN_ROLE_VALUE;
 
     headerUserInfoEl.hidden = false;
     headerNavEl.hidden = false;

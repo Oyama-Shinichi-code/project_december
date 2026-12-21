@@ -320,6 +320,100 @@ namespace ProjectDecember.Api.Migrations
                     b.ToTable("ProfileWorkHistories");
                 });
 
+            modelBuilder.Entity("ProjectDecember.Api.Models.Project", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ClientName")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("StartDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Projects");
+                });
+
+            modelBuilder.Entity("ProjectDecember.Api.Models.ProjectAssignment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly?>("StartDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ProjectAssignments");
+                });
+
+            modelBuilder.Entity("ProjectDecember.Api.Models.ProjectRequiredSkill", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RequiredLevel")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("ProjectRequiredSkills");
+                });
+
             modelBuilder.Entity("ProjectDecember.Api.Models.RecurringTask", b =>
                 {
                     b.Property<int>("Id")
@@ -539,6 +633,36 @@ namespace ProjectDecember.Api.Migrations
                     b.Navigation("Profile");
                 });
 
+            modelBuilder.Entity("ProjectDecember.Api.Models.ProjectAssignment", b =>
+                {
+                    b.HasOne("ProjectDecember.Api.Models.Project", "Project")
+                        .WithMany("Assignments")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ProjectDecember.Api.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ProjectDecember.Api.Models.ProjectRequiredSkill", b =>
+                {
+                    b.HasOne("ProjectDecember.Api.Models.Project", "Project")
+                        .WithMany("RequiredSkills")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+                });
+
             modelBuilder.Entity("ProjectDecember.Api.Models.RecurringTask", b =>
                 {
                     b.HasOne("ProjectDecember.Api.Models.Category", "Category")
@@ -598,6 +722,13 @@ namespace ProjectDecember.Api.Migrations
                     b.Navigation("Skills");
 
                     b.Navigation("WorkHistories");
+                });
+
+            modelBuilder.Entity("ProjectDecember.Api.Models.Project", b =>
+                {
+                    b.Navigation("Assignments");
+
+                    b.Navigation("RequiredSkills");
                 });
 
             modelBuilder.Entity("ProjectDecember.Api.Models.RecurringTask", b =>
