@@ -1582,6 +1582,29 @@ form button:hover {
     background-color: #e6f2ec;
 }
 
+/* 検索ボックス（入力欄＋ヒット件数表示）。2026-12-21、ユーザー指示によりキーワード検索機能を追加した際に用意した。 */
+.wiki-search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 20px 0;
+}
+
+.wiki-search-input {
+    flex: 1;
+    max-width: 480px;
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.wiki-search-count {
+    font-size: 13px;
+    color: #555;
+    white-space: nowrap;
+}
+
 /* A・Bの大見出し単位で区切る。 */
 .wiki-section {
     margin-top: 24px;
@@ -1596,13 +1619,26 @@ form button:hover {
     padding-bottom: 6px;
 }
 
+/* h4=「>」、h5=「>>」、h6=「>>>」の階層に対応。ユーザー指示(2026-12-21)により、
+   入れ子が深くなるほど見出しを右にインデントして階層が視覚的にわかるようにしている。 */
 .wiki-section h4 {
     margin-top: 20px;
+    margin-bottom: 0;
+    margin-left: 0;
 }
 
-.wiki-section h5,
+.wiki-section h5 {
+    margin-top: 14px;
+    margin-bottom: 0;
+    margin-left: 20px;
+    font-size: 14px;
+    color: #444;
+}
+
 .wiki-section h6 {
     margin-top: 14px;
+    margin-bottom: 0;
+    margin-left: 40px;
     font-size: 14px;
     color: #444;
 }
@@ -1626,8 +1662,33 @@ form button:hover {
 .wiki-link-list {
     list-style: none;
     padding-left: 16px;
-    margin: 6px 0 0 0;
+    margin: 0;
 }
+
+/* === インデントの深さ(depth)を統一ルールで表す汎用クラス群 ===
+   「個別の見出しごとに場当たり的にインデント量を調整する」のをやめ、
+   見出しの入れ子の深さ(depth)に応じて一段20pxずつ深くする、というルールに統一した
+   （何度も細かい調整が発生したため、2026-12-21にユーザー指示で導入）。
+   depthの数え方: h4を0とし、見出しが1段深くなる（元のSharePoint構成で">"が1つ増える）ごとに+1する
+   （h4=0, h5=1, h6=2, それより深い階層=3,4,5…）。
+   ・見出し(h4/h5/h6や、見出し代わりに使う<p>)には margin-left: depth*20px をそのまま使う
+     →  .wiki-indent-head-0 〜 .wiki-indent-head-4
+   ・ファイル一覧(<ul class="wiki-link-list">)は、自分自身にpadding-left:16pxを持っているため、
+     文字の開始位置を見出しに揃えるには margin-left を (depth*20px - 16px) にする必要がある
+     →  .wiki-indent-list-1 〜 .wiki-indent-list-5
+   いずれも、既存の"h4"等のタグ単位の既定値（.wiki-section h4 など）を上書きできるよう、
+   ".wiki-section"のクラスと組み合わせてCSS詳細度を確保している。 */
+.wiki-section .wiki-indent-head-0 { margin-left: 0; }
+.wiki-section .wiki-indent-head-1 { margin-left: 20px; }
+.wiki-section .wiki-indent-head-2 { margin-left: 40px; }
+.wiki-section .wiki-indent-head-3 { margin-left: 60px; }
+.wiki-section .wiki-indent-head-4 { margin-left: 80px; }
+
+.wiki-indent-list-1 { margin-left: 4px; }
+.wiki-indent-list-2 { margin-left: 24px; }
+.wiki-indent-list-3 { margin-left: 44px; }
+.wiki-indent-list-4 { margin-left: 64px; }
+.wiki-indent-list-5 { margin-left: 84px; }
 
 .wiki-link-list li {
     margin-bottom: 4px;
