@@ -189,6 +189,9 @@ dotnet test ProjectDecember.sln
 | `Profile_IsIsolatedPerUser` | 他人が保存したプロフィールの内容が見えない（ユーザーごとに独立している）。 |
 | `UpdateProfile_SelfPrOver1000Chars_Returns400WithFieldName` | 自己PRが上限（1000文字）を超えると400になり、`errors.self_pr`にどの項目が原因か分かるメッセージが入って返る。 |
 | `UpdateProfile_SelfPrExactly1000Chars_Succeeds` | ちょうど1000文字（上限値）は保存できる（境界値）。 |
+| `ExportExcel_RequiresLogin` | 未ログイン状態でExcel出力（`GET /api/profile/export/excel`）しようとすると401になる。 |
+| `ExportExcel_ReturnsXlsxContainingProfileDataButNotRequestFields` | 保存済みプロフィールをExcel出力すると、氏名・自己PR・スキル等は含まれるが、本人希望記入欄（自社管理者向けの参考情報）は含まれない。 |
+| `ExportExcel_ForOtherUser_RequiresAdmin` | 一般メンバーが他ユーザーのExcel出力API（`GET /api/admin/users/{id}/profile/export/excel`）を呼ぶと403になる。 |
 
 `UpdateProfile_ThenGet_ReturnsSavedValues`では、学歴（`educations`）・職歴（`employments`）を
 含めて保存すると、学校名・会社名・区分（入学/卒業、入社/退社）が取得結果に反映されることも確認している。
@@ -205,6 +208,16 @@ dotnet test ProjectDecember.sln
 あわせて`<textarea>`に`maxlength`属性を追加し、入力時点で上限を超えられないようにした。
 また、長文・改行を含むテキストが横に伸び続けないよう、`profile-field-view`・`profile-list-table`の
 セルに`white-space: pre-wrap`/`overflow-wrap: break-word`等の折り返しスタイルを追加した（`wwwroot/css/style.css`）。
+
+**2026-12-21追加: 案件提案先企業に送るためのExcel出力機能。**
+`GET /api/profile/export/excel`（自分用）と`GET /api/admin/users/{id}/profile/export/excel`（管理者が
+他ユーザーのプロフィールを出力、管理者専用）で、プロフィールの内容を`.xlsx`形式でダウンロードできる。
+変換処理は`Services/ProfileExcelExporter.cs`に共通化している。出力項目は、本人希望記入欄
+（勤務形態/通勤時間/業務内容/使用環境/自由記述。自社管理者が案件マッチングを検討する際の参考情報）
+を除き、自己PR・趣味特技を含む旧来のExcelスキルシートの項目をすべて出力する（ユーザー指示）。
+「スキルシート」シート（基本情報〜学歴・職歴）と「作業経歴」シート（列数が多いため分離）の2枚構成。
+ClosedXML（MITライセンス、完全無料）を使用。PDF化しても見た目が崩れないよう、A4縦・印刷範囲1ページ幅・
+余白を明示的に指定している。
 
 ### このコードから分かる仕様（補足）
 - プロフィールはUserIdを主キーとして共有する1:1の関係（`Profile.UserId`がEF Core上の主キー兼外部キー）。

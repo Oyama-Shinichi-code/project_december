@@ -910,7 +910,8 @@ form button:hover {
 
 .profile-edit-button,
 .profile-save-button,
-.profile-cancel-button {
+.profile-cancel-button,
+.profile-export-excel-button {
     border: none;
     border-radius: 4px;
     padding: 6px 14px;
@@ -927,6 +928,12 @@ form button:hover {
 .profile-cancel-button {
     background-color: #e5e5e5;
     color: #333;
+}
+
+/* Excel出力ボタンは編集系のボタンと役割が異なるため、別の色（Excelのブランドカラーに近い緑）で区別する。 */
+.profile-export-excel-button {
+    background-color: #1d6f42;
+    color: white;
 }
 
 .save-message {

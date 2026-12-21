@@ -231,4 +231,41 @@ public class ProfileController : ControllerBase
 
         return Ok(ToResponse(profile));
     }
+
+    /// <summary>
+    /// ログイン中ユーザー自身のプロフィールを、案件提案先企業に送るためのExcelファイル(.xlsx)として
+    /// ダウンロードする。本人希望記入欄などの自社向け参考情報は含めない
+    /// （詳細はProfileExcelExporterのコメント参照）。
+    /// </summary>
+    [HttpGet("export/excel")]
+    public async System.Threading.Tasks.Task<IActionResult> ExportMyProfileExcel()
+    {
+        var currentUser = await _currentUserAccessor.GetCurrentUserAsync();
+        if (currentUser is null)
+        {
+            return Unauthorized(new { detail = "Not authenticated" });
+        }
+
+        var profile = await _db.Profiles
+            .Include(p => p.Skills)
+            .Include(p => p.Certifications)
+            .Include(p => p.WorkHistories)
+            .Include(p => p.Educations)
+            .Include(p => p.Employments)
+            .FirstOrDefaultAsync(p => p.UserId == currentUser.Id);
+
+        profile ??= new Profile { UserId = currentUser.Id };
+
+        var fileBytes = ProfileExcelExporter.Export(profile);
+        var fileName = BuildExcelFileName(profile.FullName);
+        return File(fileBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
+    }
+
+    // ダウンロードファイル名を組み立てる（氏名未登録の場合は"profile"のみとする）。
+    // internalにしているのはAdminController側でも同じ命名規則を使うため。
+    internal static string BuildExcelFileName(string? fullName)
+    {
+        var namePart = string.IsNullOrWhiteSpace(fullName) ? "profile" : fullName;
+        return $"スキルシート_{namePart}.xlsx";
+    }
 }
