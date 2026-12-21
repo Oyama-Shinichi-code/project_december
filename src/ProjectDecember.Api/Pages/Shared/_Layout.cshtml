@@ -29,6 +29,9 @@
             <div id="header-user-info" class="header-user-info" hidden>
                 <span id="header-username"></span>
                 <span id="header-role-badge" class="role-badge"></span>
+                <!-- ログアウトボタン。2026-12-17、ユーザー指示によりタスク管理画面(Tasks.cshtml)から
+                     こちらに移動した。ログイン者名のすぐ右に表示する。クリック処理はjs/header.js参照。 -->
+                <button id="header-logout-button" type="button" class="header-logout-button">ログアウト</button>
             </div>
         </div>
         <!-- ナビゲーションメニュー。タスク管理以外の機能（プロフィール、管理者用画面等）を
@@ -39,6 +42,14 @@
             <a href="/stats">タスク統計</a>
             <a href="/profile">プロフィール</a>
             <a id="header-admin-link" href="/admin/users" hidden>メンバー管理</a>
+            <!-- 社内設備・備品管理（/equipment）。2026-12-17、ユーザー指示により「メンバー管理」の次に追加。
+                 閲覧はログイン中の全ユーザーが行えるため、メンバー管理リンクと違って常に表示する
+                 （追加・編集・削除が管理者のみという権限分けは画面側(Equipment.cshtml)で行う）。 -->
+            <a href="/equipment">社内設備・備品管理</a>
+            <!-- 社内ナレッジ管理・Wiki（/wiki）。2026-12-18、ユーザー指示により「社内設備・備品管理」の次に追加。
+                 社内SharePointサイトへのリンク集（閲覧のみ）のため、閲覧はログイン中の全ユーザーに許可する
+                 （/equipmentと同様、管理者限定ではない）。 -->
+            <a href="/wiki">社内ナレッジ管理・Wiki</a>
         </nav>
     </header>
     <main class="app-main">

@@ -1,8 +1,10 @@
 // === このファイルについて ===
 // 全ページ共通のヘッダー（_Layout.cshtml内の.app-header）を動かすスクリプト。
 // ログイン中かどうかを/api/auth/meで確認し、ログイン中であればユーザー名・役割バッジ・
-// ナビゲーションメニューを表示する。未ログインのページ（Login/Register）ではこのスクリプト
-// 自体を読み込まないため、常にログイン済み前提で動く（Tasks.cshtml等からのみ読み込む）。
+// ナビゲーションメニュー・ログアウトボタンを表示する。未ログインのページ（Login/Register）では
+// このスクリプト自体を読み込まないため、常にログイン済み前提で動く（Tasks.cshtml等からのみ読み込む）。
+// ログアウトボタンは2026-12-17、ユーザー指示によりTasks.cshtml側から移動してきた
+// （以前は各ページ側で個別にログアウトボタンを持っていたが、共通ヘッダー側に一本化した）。
 //
 // api.js（apiオブジェクト）に依存するため、このファイルより前に <script src="/js/api.js">
 // を読み込んでおく必要がある。
@@ -10,6 +12,7 @@
 const headerUserInfoEl = document.getElementById("header-user-info");
 const headerUsernameEl = document.getElementById("header-username");
 const headerRoleBadgeEl = document.getElementById("header-role-badge");
+const headerLogoutButtonEl = document.getElementById("header-logout-button");
 const headerNavEl = document.getElementById("header-nav");
 const headerAdminLinkEl = document.getElementById("header-admin-link");
 
@@ -45,3 +48,10 @@ async function initHeader() {
 }
 
 initHeader();
+
+// ログアウトボタンの処理（2026-12-17、ユーザー指示によりTasks.cshtml側から移動）。
+// ログアウト後はログイン画面に遷移する。
+headerLogoutButtonEl.addEventListener("click", async () => {
+    await api.logout();
+    window.location.href = "/login";
+});

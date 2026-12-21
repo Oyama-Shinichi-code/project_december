@@ -134,4 +134,30 @@ const api = {
     // daysOfWeek（毎週のときのみ必須）は 0=日曜〜6=土曜 の数値の配列。
     // dayOfMonth（毎月のときのみ必須）は1〜31の日付。
     createRecurringTask: (fields) => apiRequest("/api/recurring-tasks", "POST", fields),
+
+    // 社内設備・備品の一覧を取得する（ログイン中の全ユーザーが閲覧可能）。
+    // EquipmentController.ListEquipment に対応（2026-12-17、ユーザー指示により追加）。
+    listEquipment: () => apiRequest("/api/equipment", "GET"),
+
+    // 新しい備品を登録する（管理者専用）。EquipmentController.CreateEquipment に対応。
+    // isRentableがtrueなら「個人貸与備品」、falseなら「共用設備」として登録される。
+    createEquipment: (name, isRentable, location) =>
+        apiRequest("/api/equipment", "POST", {
+            name: name,
+            is_rentable: isRentable,
+            location: location || null,
+        }),
+
+    // 備品情報を部分更新する（管理者専用。fieldsに渡したキーだけが更新される）。
+    // EquipmentController.UpdateEquipment に対応。
+    updateEquipment: (equipmentId, fields) => apiRequest(`/api/equipment/${equipmentId}`, "PATCH", fields),
+
+    // 備品を削除する（管理者専用）。EquipmentController.DeleteEquipment に対応。
+    deleteEquipment: (equipmentId) => apiRequest(`/api/equipment/${equipmentId}`, "DELETE"),
+
+    // ログイン中ユーザー自身が備品を借りる（個人貸与備品のみ）。EquipmentController.BorrowEquipment に対応。
+    borrowEquipment: (equipmentId) => apiRequest(`/api/equipment/${equipmentId}/borrow`, "POST"),
+
+    // ログイン中ユーザー自身が、自分が借りている備品を返却する。EquipmentController.ReturnEquipment に対応。
+    returnEquipment: (equipmentId) => apiRequest(`/api/equipment/${equipmentId}/return`, "POST"),
 };

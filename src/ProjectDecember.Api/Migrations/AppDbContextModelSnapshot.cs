@@ -39,6 +39,40 @@ namespace ProjectDecember.Api.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("ProjectDecember.Api.Models.Equipment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("CurrentBorrowerId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsRentable")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CurrentBorrowerId");
+
+                    b.ToTable("Equipments");
+                });
+
             modelBuilder.Entity("ProjectDecember.Api.Models.Profile", b =>
                 {
                     b.Property<int>("UserId")
@@ -427,6 +461,16 @@ namespace ProjectDecember.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Owner");
+                });
+
+            modelBuilder.Entity("ProjectDecember.Api.Models.Equipment", b =>
+                {
+                    b.HasOne("ProjectDecember.Api.Models.User", "CurrentBorrower")
+                        .WithMany()
+                        .HasForeignKey("CurrentBorrowerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("CurrentBorrower");
                 });
 
             modelBuilder.Entity("ProjectDecember.Api.Models.Profile", b =>
