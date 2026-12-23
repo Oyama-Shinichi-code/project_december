@@ -55,10 +55,13 @@ builder.Services.AddSession(options =>
 // CurrentUserAccessorがセッション情報を読み書きするために必要。
 builder.Services.AddHttpContextAccessor();
 
-// SQLiteデータベースへの接続。接続文字列はappsettings.jsonで管理する。
+// データベースへの接続。2026-12-23、オンラインサーバー(Azure App Service)での複数人利用に
+// 対応するため、ローカル専用のSQLiteからクラウドの無料PostgreSQL(Supabase)に切り替えた。
+// 接続文字列はappsettings.json（ローカル開発用、Gitには含めずdotnet user-secrets等で設定する想定）
+// または、デプロイ先（Azure App Serviceのアプリケーション設定）の環境変数経由で渡される。
+// Npgsqlが「PostgreSQL用のADO.NETドライバー」、UseNpgsqlが「EF CoreにPostgreSQLを使わせる」設定。
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")
-        ?? "Data Source=app.db"));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // 認証・タスクアクセス制御で使う共通サービス群をDIコンテナに登録する。
 builder.Services.AddScoped<CurrentUserAccessor>();

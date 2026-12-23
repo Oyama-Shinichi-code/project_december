@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using ProjectDecember.Api.Data;
 
 namespace ProjectDecember.Api.Tests;
@@ -26,12 +27,26 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
     {
         builder.ConfigureServices(services =>
         {
-            // Program.cs内で登録された本番用のAppDbContext（SQLite）の設定を取り除く。
-            var descriptor = services.SingleOrDefault(
-                d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
-            if (descriptor is not null)
+            // Program.cs内で登録された本番用のAppDbContext（PostgreSQL/Npgsql）関連の登録を
+            // すべて取り除く。2026-12-23、onlineブランチでSQLite→PostgreSQLに切り替えた際、
+            // DbContextOptions<AppDbContext>の1件だけをRemoveする従来のやり方では、
+            // Npgsqlプロバイダーが内部的に登録する関連サービスが残ってしまい、
+            // 「NpgsqlプロバイダーとInMemoryプロバイダーが両方登録されている」エラーになった
+            // （EF Core 10でプロバイダーごとの内部サービス登録の扱いが変わったため、SQLite時代には
+            // 顕在化していなかった問題）。RemoveAll<DbContextOptions<AppDbContext>>()で
+            // AppDbContext関連の登録を型ごとまとめて除去してから、InMemoryを登録し直す。
+            // DbContextOptions<AppDbContext>単体のRemoveAllだけでは、Npgsqlプロバイダーが
+            // AddDbContext呼び出し時に副作用的に登録する内部サービス（IDbContextOptionsConfiguration等、
+            // ジェネリック型を含む）が残ってしまう。Program.cs/EF Core/Npgsql関連の登録を
+            // 名前空間で広めに洗い出して削除することで、確実にクリーンな状態からInMemoryを登録し直す。
+            var efRelatedDescriptors = services
+                .Where(d =>
+                    (d.ServiceType.FullName ?? string.Empty).Contains("EntityFrameworkCore") ||
+                    (d.ServiceType.FullName ?? string.Empty).Contains("Npgsql"))
+                .ToList();
+            foreach (var d in efRelatedDescriptors)
             {
-                services.Remove(descriptor);
+                services.Remove(d);
             }
 
             // 代わりにインメモリDBを使うAppDbContextを登録する。
