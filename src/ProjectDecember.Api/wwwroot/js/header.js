@@ -22,6 +22,23 @@ const headerProjectsLinkEl = document.getElementById("header-projects-link");
 const ADMIN_ROLE_VALUE = 1;
 
 /**
+ * ナビゲーションメニューのうち、現在表示中のページに対応するリンクに
+ * is-current-page クラスを付け、CSS側(.header-nav a.is-current-page)でハイライト表示する。
+ * 2026-12-23、ユーザー指示により「ヘッダーのメニューが分かりにくい」というフィードバックを
+ * 受けてヘッダーをモダンな見た目に刷新した際に追加。
+ * パス一致は前方一致で見る（例: /profile?userId=5 のようにクエリが付いていても
+ * 「プロフィール」リンクをハイライトできるようにするため。/tasksと/stats等、別ページの
+ * パス同士が前方一致してしまうことは無い構成なので、単純な前方一致で十分と判断）。
+ */
+function highlightActiveNavLink() {
+    const currentPath = window.location.pathname;
+    headerNavEl.querySelectorAll("a").forEach((link) => {
+        const linkPath = new URL(link.href, window.location.origin).pathname;
+        link.classList.toggle("is-current-page", currentPath === linkPath);
+    });
+}
+
+/**
  * ログイン中ユーザーの情報を取得し、ヘッダーに反映する。
  * 各ページのJS（tasks.js等）が自前で/api/auth/meを呼んでいる場合でも、
  * ヘッダー表示用に独立してもう一度呼び出す（ヘッダーをどのページからでも
@@ -47,6 +64,7 @@ async function initHeader() {
 
     headerUserInfoEl.hidden = false;
     headerNavEl.hidden = false;
+    highlightActiveNavLink();
 }
 
 initHeader();
