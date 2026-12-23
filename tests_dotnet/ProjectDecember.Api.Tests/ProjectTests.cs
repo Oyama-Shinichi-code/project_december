@@ -227,4 +227,112 @@ public class ProjectTests : IClassFixture<CustomWebApplicationFactory>
         var afterDelete = await getResponse.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(0, afterDelete.GetProperty("assignments").GetArrayLength());
     }
+
+    // ここから、2026-12-23に追加したマッチング度算出機能（GET /api/projects/{id}/matches）のテスト。
+    // アルゴリズムの詳細な境界値（レベル不足時の部分点計算など）はProjectMatchCalculatorTests側で検証し、
+    // ここではAPIとしての疎通・権限チェック・社員ごとの結果が正しく返るかを確認する。
+
+    [Fact]
+    public async System.Threading.Tasks.Task GetProjectMatches_RequiresLogin()
+    {
+        var client = CreateClientWithCookies();
+
+        var response = await client.GetAsync("/api/projects/1/matches");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task GetProjectMatches_AsNonAdmin_Fails()
+    {
+        var client = CreateClientWithCookies();
+        await RegisterAndLoginAsync(client, "matchuser_nonadmin");
+
+        var response = await client.GetAsync("/api/projects/1/matches");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task GetProjectMatches_UnknownProject_ReturnsNotFound()
+    {
+        var adminClient = CreateClientWithCookies();
+        await LoginAsAdminAsync(adminClient);
+
+        var response = await adminClient.GetAsync("/api/projects/999999/matches");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task GetProjectMatches_ReturnsPercentagePerUser_SortedDescending()
+    {
+        // 案件: C#(必要B)のみが必要スキル。
+        // ユーザーA: C#をAレベルで保有 → 必要レベル超過なので100%。
+        // ユーザーB: C#を保有していない → 0%。
+        // 結果は降順（A, Bの順）で返ることを確認する。
+        var userAClient = CreateClientWithCookies();
+        var registerA = await userAClient.PostAsJsonAsync("/api/auth/register", new { username = "match_userA", password = "password123" });
+        var registeredA = await registerA.Content.ReadFromJsonAsync<JsonElement>();
+        var userAId = registeredA.GetProperty("id").GetInt32();
+        await userAClient.PostAsJsonAsync("/api/auth/login", new { username = "match_userA", password = "password123" });
+        await userAClient.PutAsJsonAsync("/api/profile", new
+        {
+            skills = new[] { new { category = "開発言語", name = "C#", level = "A" } },
+        });
+
+        var userBClient = CreateClientWithCookies();
+        var registerB = await userBClient.PostAsJsonAsync("/api/auth/register", new { username = "match_userB", password = "password123" });
+        var registeredB = await registerB.Content.ReadFromJsonAsync<JsonElement>();
+        var userBId = registeredB.GetProperty("id").GetInt32();
+
+        var adminClient = CreateClientWithCookies();
+        await LoginAsAdminAsync(adminClient);
+        var createProjectResponse = await adminClient.PostAsJsonAsync("/api/projects", new
+        {
+            name = "マッチング度確認案件",
+            required_skills = new[] { new { name = "C#", required_level = "B" } },
+        });
+        var createdProject = await createProjectResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var projectId = createdProject.GetProperty("id").GetInt32();
+
+        var response = await adminClient.GetAsync($"/api/projects/{projectId}/matches");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var matches = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var matchList = matches.EnumerateArray().ToList();
+
+        var matchA = matchList.First(m => m.GetProperty("user_id").GetInt32() == userAId);
+        var matchB = matchList.First(m => m.GetProperty("user_id").GetInt32() == userBId);
+        Assert.Equal(100, matchA.GetProperty("match_percentage").GetInt32());
+        Assert.Equal(0, matchB.GetProperty("match_percentage").GetInt32());
+
+        // 降順で並んでいること（match_percentageが前の要素以下であること）を確認。
+        var percentages = matchList.Select(m => m.GetProperty("match_percentage").GetInt32()).ToList();
+        for (var i = 1; i < percentages.Count; i++)
+        {
+            Assert.True(percentages[i - 1] >= percentages[i]);
+        }
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task GetProjectMatches_ProjectWithNoRequiredSkills_Returns100ForEveryone()
+    {
+        var memberClient = CreateClientWithCookies();
+        await RegisterAndLoginAsync(memberClient, "match_noskill_user");
+
+        var adminClient = CreateClientWithCookies();
+        await LoginAsAdminAsync(adminClient);
+        var createProjectResponse = await adminClient.PostAsJsonAsync("/api/projects", new { name = "スキル不問案件" });
+        var createdProject = await createProjectResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var projectId = createdProject.GetProperty("id").GetInt32();
+
+        var response = await adminClient.GetAsync($"/api/projects/{projectId}/matches");
+        var matches = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        foreach (var match in matches.EnumerateArray())
+        {
+            Assert.Equal(100, match.GetProperty("match_percentage").GetInt32());
+        }
+    }
 }

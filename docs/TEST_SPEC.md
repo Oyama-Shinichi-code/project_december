@@ -342,8 +342,8 @@ ClosedXML（MITライセンス、完全無料）を使用。PDF化しても見�
 ベースURL: `/api/projects`
 
 2026-12-21、ユーザー指示により「案件管理・社員マッチングシステム」の第一段階として追加。
-「案件情報の登録・編集」「必要スキルの設定」「案件への社員アサイン」までを実装し、
-「社員とのマッチング率算出」「稼働状況管理」は今後の段階で追加していく。
+「案件情報の登録・編集」「必要スキルの設定」「案件への社員アサイン」を実装し、
+2026-12-23に「社員とのマッチング率算出」を追加した。「稼働状況管理」は今後の段階で追加していく。
 閲覧・追加・編集・削除のすべてを管理者のみに限定する（Equipmentと異なり閲覧も管理者限定）。
 
 | テスト名 | 確認している仕様 |
@@ -357,6 +357,38 @@ ClosedXML（MITライセンス、完全無料）を使用。PDF化しても見�
 | `CreateAssignment_AsAdmin_Succeeds` | 管理者はメンバーを案件にアサインできる（`user_id`・任意の稼働開始日/終了予定日を指定）。レスポンスの`assignments`に反映される。 |
 | `CreateAssignment_AsNonAdmin_Fails` | 一般メンバーがアサインしようとすると403エラーになる。 |
 | `DeleteAssignment_AsAdmin_RemovesIt` | 管理者はアサインを解除できる。解除後は案件の`assignments`からも消える。 |
+| `GetProjectMatches_RequiresLogin` | マッチング度一覧(`GET /api/projects/{id}/matches`)も未ログインなら401エラーになる。 |
+| `GetProjectMatches_AsNonAdmin_Fails` | 一般メンバーが取得しようとすると403エラーになる。 |
+| `GetProjectMatches_UnknownProject_ReturnsNotFound` | 存在しない案件IDを指定すると404エラーになる。 |
+| `GetProjectMatches_ReturnsPercentagePerUser_SortedDescending` | 全社員分のマッチング度(`user_id`・`username`・`match_percentage`)がマッチング度の降順で返る。 |
+| `GetProjectMatches_ProjectWithNoRequiredSkills_Returns100ForEveryone` | 案件に必要スキルが1件も無い場合、全社員のマッチング度が100%になる。 |
+
+### マッチング度算出ロジックの単体テスト（`tests_dotnet/ProjectDecember.Api.Tests/ProjectMatchCalculatorTests.cs`）
+
+2026-12-23、ユーザー指示により「案件管理のマッチング度を出したい」という要望を受けて追加。
+算出ロジック本体は`Services/ProjectMatchCalculator.cs`にAPIから独立した静的クラスとして実装し、
+HTTP経由のテスト（上記`ProjectTests.cs`）とは別に、計算の境界値を細かく検証する。
+
+**アルゴリズムの方針（ユーザーと相談のうえ決定）**:
+- スキルレベルはA(4点) > B(3点) > C(2点) > D(1点)、未保有は0点として数値化する。
+- 案件の必要スキル1件ごとに「達成度 = 保有レベルの点数 ÷ 必要レベルの点数」（上限100%）を計算する
+  （レベル不足でも0/100の二択ではなく部分点を与える方式。例: 必要B・保有Dなら1/3≒33%）。
+  必要レベルが指定されていない（レベル不問）スキルは、保有してさえいれば100%とする。
+- 案件全体のマッチング度は、必要スキルごとの達成度の単純平均（スキルの重要度による重み付けは
+  現時点では行わない。将来的に重要度を追加するならこのクラスを拡張する想定）。
+- 案件に必要スキルが1件も無い場合は、スキル面で誰とでもマッチするとみなし常に100%とする。
+
+| テスト名 | 確認している仕様 |
+|---|---|
+| `NoRequiredSkills_ReturnsFullMatch` | 必要スキルが0件なら100%を返す。 |
+| `RequiredSkillNotOwned_ReturnsZero` | 必要スキルを全く保有していなければ0%を返す。 |
+| `OwnedLevelExactlyMeetsRequiredLevel_ReturnsFullMatch` | 保有レベルが必要レベルとちょうど同じなら100%。 |
+| `OwnedLevelExceedsRequiredLevel_DoesNotExceed100Percent` | 必要レベルを上回っていても100%を超えない（超過分は加点しない）。 |
+| `OwnedLevelBelowRequiredLevel_ReturnsPartialScore` | レベル不足の場合、点数比に応じた部分点になる（必要B・保有Dで33%）。 |
+| `RequiredLevelIsNull_OwningSkillAtAnyLevelGivesFullMatch` | 必要レベル不問のスキルは、保有していればレベルを問わず100%。 |
+| `SkillNameComparison_IsCaseInsensitive` | スキル名の一致判定は大文字小文字を区別しない。 |
+| `MultipleRequiredSkills_AveragesAchievementAcrossAll` | 複数の必要スキルがある場合、各スキルの達成度の単純平均になる。 |
+| `UnrelatedOwnedSkills_AreIgnored` | 案件に不要な保有スキルはマッチング度に影響しない。 |
 
 ### このコードから分かる仕様（補足）
 - 案件に必要なスキルは`ProjectRequiredSkill`（名前＋必要習熟レベルA〜D、レベル不問ならnull）で持ち、

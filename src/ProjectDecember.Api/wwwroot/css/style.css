@@ -1866,6 +1866,62 @@ form button:hover {
     align-self: flex-start;
 }
 
+/* 社員ごとのマッチング度一覧（2026-12-23、ユーザー指示により「案件管理のマッチング度を出したい」
+   という要望を受けて追加）。マッチング度の降順でAPIから返ってくるため、CSS側では並び替えしない。 */
+.project-match-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.project-match-toggle-button {
+    padding: 4px 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background: white;
+    font-size: 12px;
+    cursor: pointer;
+    align-self: flex-start;
+}
+
+.project-match-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+/* .project-match-list は display: flex を指定しているため、hidden属性を付けても
+   そのまま表示され続けてしまう。CLAUDE.mdのコーディング規約に従い、hidden優先のルールを明示する。 */
+.project-match-list[hidden] {
+    display: none;
+}
+
+.project-match-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    padding: 4px 8px;
+    background: #f7f7f7;
+    border-radius: 4px;
+}
+
+.project-match-username {
+    font-weight: bold;
+}
+
+.project-match-percentage {
+    color: #555;
+    font-size: 12px;
+}
+
 /* 案件へのメンバーアサイン欄（2026-12-21、ユーザー指示により「案件への社員アサイン」機能として追加）。 */
 .project-assignment-section {
     display: flex;

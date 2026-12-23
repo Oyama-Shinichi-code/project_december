@@ -72,6 +72,14 @@
     </li>
 </template>
 
+<!-- マッチング度一覧1件分（社員名・マッチング度%）の表示テンプレート。2026-12-23追加。 -->
+<template id="project-match-item-template">
+    <li class="project-match-item">
+        <span class="project-match-username"></span>
+        <span class="project-match-percentage"></span>
+    </li>
+</template>
+
 <!-- 案件1件分の表示テンプレート。 -->
 <template id="project-item-template">
     <li class="project-item">
@@ -87,6 +95,16 @@
             </div>
             <p class="project-description"></p>
             <div class="project-skill-badges"></div>
+
+            <!-- 社員ごとのマッチング度一覧。2026-12-23、ユーザー指示により「案件管理のマッチング度を
+                 出したい」という要望を受けて追加。必要スキルと社員の保有スキルを突き合わせた充足率を
+                 算出するAPI(GET /api/projects/{id}/matches)を叩いて表示する（js/projects.js参照）。
+                 一覧を開くたびにAPIを叩くのは負荷が軽いため、ボタンで都度取得する方式にしている
+                 （案件一覧表示時に全案件分を先読みすると、案件数×社員数で重くなるため）。 -->
+            <div class="project-match-section">
+                <button type="button" class="project-match-toggle-button">マッチング度を見る</button>
+                <ul class="project-match-list" hidden></ul>
+            </div>
 
             <!-- アサイン済みメンバーの一覧と、新規アサイン用フォーム。2026-12-21、ユーザー指示により
                  「案件への社員アサイン」機能として追加。メンバー候補はjs/projects.js側で

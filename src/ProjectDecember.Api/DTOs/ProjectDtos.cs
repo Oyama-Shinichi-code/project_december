@@ -136,3 +136,17 @@ public class ProjectAssignmentResponse
     public DateOnly? StartDate { get; set; }
     public DateOnly? EndDate { get; set; }
 }
+
+/// <summary>
+/// 社員1人分のマッチング度（案件の必要スキルに対する充足度）を返す際の形。
+/// 2026-12-23、ユーザー指示によりマッチング度算出機能を追加した際に新設
+/// （算出ロジック本体はServices/ProjectMatchCalculator.cs参照）。
+/// </summary>
+public class ProjectMatchResponse
+{
+    public int UserId { get; set; }
+    public string Username { get; set; } = string.Empty;
+
+    // マッチング度（0〜100の整数、%）。案件に必要スキルが1件も無い場合は常に100。
+    public int MatchPercentage { get; set; }
+}

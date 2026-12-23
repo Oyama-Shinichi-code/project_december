@@ -22,6 +22,7 @@ const projectEmptyMessageEl = document.getElementById("project-empty-message");
 const projectItemTemplate = document.getElementById("project-item-template");
 const projectSkillRowTemplate = document.getElementById("project-skill-row-template");
 const projectAssignmentItemTemplate = document.getElementById("project-assignment-item-template");
+const projectMatchItemTemplate = document.getElementById("project-match-item-template");
 
 // メンバー一覧（アサイン先選択候補）。loadProjectList実行時に一度だけ取得してキャッシュする
 // （案件カードの数だけ毎回問い合わせる必要が無いようにするため）。
@@ -190,6 +191,43 @@ function buildProjectElement(project) {
         } else {
             showProjectError("案件の削除に失敗しました");
         }
+    });
+
+    // --- マッチング度一覧（社員ごとの必要スキル充足率） ---
+    // 2026-12-23、ユーザー指示により「案件管理のマッチング度を出したい」という要望を受けて追加。
+    // ボタンを押したタイミングでAPIを叩く（毎回案件一覧を開くたびに全案件分を取得すると
+    // 案件数×社員数でAPI呼び出しが重くなるため、必要なときだけ取得するトグル方式にしている）。
+    const matchToggleButton = li.querySelector(".project-match-toggle-button");
+    const matchListEl = li.querySelector(".project-match-list");
+    let matchListLoaded = false;
+
+    matchToggleButton.addEventListener("click", async () => {
+        // 既に開いている場合は閉じるだけ（毎回APIを叩き直さない。社員のスキルは
+        // この画面を開いている間に頻繁には変わらない想定のため、キャッシュで十分）。
+        if (!matchListEl.hidden) {
+            matchListEl.hidden = true;
+            return;
+        }
+
+        if (!matchListLoaded) {
+            const matchResult = await api.getProjectMatches(project.id);
+            if (!matchResult.ok) {
+                showProjectError("マッチング度の取得に失敗しました");
+                return;
+            }
+
+            matchListEl.innerHTML = "";
+            matchResult.data.forEach((match) => {
+                const fragment = projectMatchItemTemplate.content.cloneNode(true);
+                const itemLi = fragment.querySelector(".project-match-item");
+                itemLi.querySelector(".project-match-username").textContent = match.username;
+                itemLi.querySelector(".project-match-percentage").textContent = `${match.match_percentage}%`;
+                matchListEl.appendChild(itemLi);
+            });
+            matchListLoaded = true;
+        }
+
+        matchListEl.hidden = false;
     });
 
     // --- アサイン済みメンバーの一覧・新規アサインフォーム ---

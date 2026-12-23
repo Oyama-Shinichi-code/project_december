@@ -333,4 +333,52 @@ public class ProjectController : ControllerBase
 
         return NoContent();
     }
+
+    /// <summary>
+    /// 案件の必要スキルに対する、全社員それぞれのマッチング度一覧を取得する（管理者のみ）。
+    /// 2026-12-23、ユーザー指示により「案件管理のマッチング度を出したい」という要望を受けて追加。
+    /// 算出ロジック本体はServices/ProjectMatchCalculator.csに分離し、このメソッドでは
+    /// 全ユーザー分のProfile.Skillsを読み込んで1人ずつ計算を呼び出すだけにしている。
+    /// マッチング度が高い順に並べ替えて返す（管理者がアサイン候補を探しやすくするため）。
+    /// </summary>
+    [HttpGet("{projectId}/matches")]
+    public async System.Threading.Tasks.Task<IActionResult> GetProjectMatches(int projectId)
+    {
+        var (_, error) = await EnsureAdminAsync();
+        if (error is not null)
+        {
+            return error;
+        }
+
+        var project = await _db.Projects
+            .Include(p => p.RequiredSkills)
+            .FirstOrDefaultAsync(p => p.Id == projectId);
+        if (project is null)
+        {
+            return NotFound(new { detail = "Project not found" });
+        }
+
+        // プロフィール未登録のユーザーも「保有スキル0件」として計算対象に含める
+        // （Profileを持たない新規ユーザーがマッチング一覧から漏れて見えなくなるのを防ぐため）。
+        var usersWithProfiles = await _db.Users
+            .Select(u => new
+            {
+                u.Id,
+                u.Username,
+                Skills = u.Profile != null ? u.Profile.Skills : new List<ProfileSkill>(),
+            })
+            .ToListAsync();
+
+        var matches = usersWithProfiles
+            .Select(u => new ProjectMatchResponse
+            {
+                UserId = u.Id,
+                Username = u.Username,
+                MatchPercentage = ProjectMatchCalculator.CalculateMatchPercentage(project.RequiredSkills, u.Skills),
+            })
+            .OrderByDescending(m => m.MatchPercentage)
+            .ToList();
+
+        return Ok(matches);
+    }
 }

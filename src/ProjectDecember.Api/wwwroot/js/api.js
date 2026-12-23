@@ -187,4 +187,9 @@ const api = {
     // アサインを解除する（管理者専用）。ProjectController.DeleteAssignment に対応。
     deleteAssignment: (projectId, assignmentId) =>
         apiRequest(`/api/projects/${projectId}/assignments/${assignmentId}`, "DELETE"),
+
+    // 案件の必要スキルに対する、全社員のマッチング度一覧を取得する（管理者専用）。
+    // ProjectController.GetProjectMatches に対応（2026-12-23、ユーザー指示によりマッチング度
+    // 算出機能を追加した際に追加）。マッチング度の高い順に並んだ配列が返る。
+    getProjectMatches: (projectId) => apiRequest(`/api/projects/${projectId}/matches`, "GET"),
 };
