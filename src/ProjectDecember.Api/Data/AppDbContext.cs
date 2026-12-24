@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using ProjectDecember.Api.Models;
 
 namespace ProjectDecember.Api.Data;
@@ -60,6 +61,33 @@ public class AppDbContext : DbContext
     // 2026-12-21、ユーザー指示により「案件への社員アサイン」機能を追加した際に追加。
     // Models/ProjectAssignment.cs参照。
     public DbSet<ProjectAssignment> ProjectAssignments => Set<ProjectAssignment>();
+
+    // Announcement（社内お知らせ）テーブルへのアクセス窓口。
+    // 2026-12-21、ユーザー指示により社内お知らせ管理機能を追加した際に追加。Models/Announcement.cs参照。
+    public DbSet<Announcement> Announcements => Set<Announcement>();
+
+    /// <summary>
+    /// モデル全体に適用する型変換のルールを設定する。
+    /// SQLiteは、保存するDateTimeが「UTCなのかローカル時刻なのか」という情報(DateTime.Kind)を
+    /// 保持しない（単なる日時の数値として保存される）ため、DBから読み込んだ直後のDateTimeは
+    /// 常にKind=Unspecifedになってしまう。
+    /// このアプリはCreatedAt等のDateTimeを必ずDateTime.UtcNowで統一して保存しているが、
+    /// Kind=Unspecifiedのまま画面側に返すと、JSON化した際にUTCを示す"Z"サフィックスが付かず、
+    /// フロントエンドのJavaScript側で new Date(...) した時に「UTCの時刻をそのままローカル時刻だと
+    /// 誤解釈してしまい、表示時刻が9時間ずれる」という不具合が起きる
+    /// （2026-12-21、お知らせ機能の投稿日時表示でユーザー指示により発覚・修正。
+    /// 当時の調査で、同じ問題が他の全DateTimeプロパティにも共通して起きうることが分かったため、
+    /// 個別のプロパティごとにではなく、ここでモデル全体に一括で対策している）。
+    /// DBから読み込むたびにKindをUtcへ明示的に付け替えることで、この問題を解決する
+    /// （保存時は常にUtcNowを使っているため、Kindを付け替えるだけで値自体は変更しない）。
+    /// </summary>
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<DateTime>()
+            .HaveConversion<UtcDateTimeValueConverter>();
+        configurationBuilder.Properties<DateTime?>()
+            .HaveConversion<NullableUtcDateTimeValueConverter>();
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -181,6 +209,15 @@ public class AppDbContext : DbContext
             .HasForeignKey(e => e.CurrentBorrowerId)
             .OnDelete(DeleteBehavior.SetNull);
 
+        // Announcement:Author(User) = 多:1（任意）の関係。投稿した管理者が退職等でユーザー削除されても
+        // お知らせ自体は記録として残したいため、Equipment.CurrentBorrowerと同じくSetNullにする
+        // （2026-12-21、ユーザー指示により社内お知らせ管理機能を追加した際に追加）。
+        modelBuilder.Entity<Announcement>()
+            .HasOne(a => a.Author)
+            .WithMany()
+            .HasForeignKey(a => a.AuthorUserId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         // Project:ProjectRequiredSkill = 1:多。案件を削除すると紐づく必要スキルも自動的に削除される
         // （Profile:ProfileSkillと同じ方針。2026-12-21、ユーザー指示により案件管理・社員マッチング
         // 機能を追加した際に追加）。
@@ -206,5 +243,28 @@ public class AppDbContext : DbContext
             .WithMany()
             .HasForeignKey(a => a.UserId)
             .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+/// <summary>
+/// DateTime（null不可）用の変換ルール。保存時はそのまま、読み込み時にKindをUtcへ付け替える。
+/// ConfigureConventions（上記）から使われる（AppDbContext.csにまとめて置いている）。
+/// </summary>
+public class UtcDateTimeValueConverter : ValueConverter<DateTime, DateTime>
+{
+    public UtcDateTimeValueConverter() : base(
+        v => v,
+        v => DateTime.SpecifyKind(v, DateTimeKind.Utc))
+    {
+    }
+}
+
+/// <summary>DateTime?（null許容）用の変換ルール。考え方はUtcDateTimeValueConverterと同じ。</summary>
+public class NullableUtcDateTimeValueConverter : ValueConverter<DateTime?, DateTime?>
+{
+    public NullableUtcDateTimeValueConverter() : base(
+        v => v,
+        v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : v)
+    {
     }
 }

@@ -1,0 +1,119 @@
+@* このファイルについて: URL "/announcements" の社内お知らせ管理画面。2026-12-21、ユーザー指示により追加。
+   「現在メールでいちいち送られてきているお知らせを、アプリ上でまとめて見られるようにしたい」
+   という要望から生まれた機能。
+   閲覧はログイン中の全ユーザーが可能。投稿・編集・削除は管理者のみ可能
+   （js/announcements.js側で、ログイン中ユーザーの役割を見て管理者専用UIの表示/非表示を切り替える。
+   Equipment.cshtmlと同じ考え方）。
+   本文はツールバー付きの簡易リッチテキストエディタ（太字・文字色・文字サイズ変更・リンク挿入）で作成する。
+   ブラウザ標準のdocument.execCommandを使った最小限の実装で、外部ライブラリは使っていない
+   （execCommandは非推奨APIだが主要ブラウザでは引き続き動作し、この程度の単純な整形には
+   十分なため採用した。保存前にサーバー側で必ずHTMLサニタイズを行う。
+   Controllers/AnnouncementController.cs参照）。 *@
+@page "/announcements"
+@using ProjectDecember.Api.Services
+@inject StaticFileVersionProvider StaticVersion
+@{
+    ViewData["Title"] = "お知らせ - project_december";
+}
+
+<div class="card card-wide">
+    <h2>お知らせ</h2>
+    <p id="announcement-error-message" class="error-message" hidden></p>
+
+    <!-- お知らせの新規投稿フォーム。管理者のみ表示する（普段はhidden、js/announcements.js側で
+         ログイン中ユーザーが管理者だと分かった時点で表示する）。 -->
+    <form id="announcement-create-form" class="task-create-form form-panel" hidden>
+        <div class="task-create-row">
+            <input type="text" id="announcement-title-input" placeholder="タイトル（必須）" required maxlength="200">
+        </div>
+
+        <!-- リッチテキストエディタのツールバー。太字・文字色・文字サイズのボタンを押すと、
+             現在選択中の文字範囲（または次に入力する文字）にその場で書式が適用される
+             （document.execCommandのブラウザ標準機能を使う）。 -->
+        <div class="announcement-toolbar">
+            <button type="button" class="announcement-toolbar-link" data-command="bold" title="クリックすると、これ以降に入力する文字が太字になります">太文字</button>
+            <label class="announcement-toolbar-color-label" title="文字色">
+                文字色
+                <input type="color" class="announcement-color-input" value="#000000">
+            </label>
+            <label class="announcement-toolbar-size-label" title="文字サイズ">
+                文字サイズ
+                <select class="announcement-size-select">
+                    <option value="2">小</option>
+                    <option value="4" selected>中</option>
+                    <option value="6">大</option>
+                    <option value="7">特大</option>
+                </select>
+            </label>
+            <!-- リンク挿入ボタン。選択中の文字をリンク化する（js/announcements.jsのinsertAnnouncementLink参照）。
+                 2026-12-21、ユーザー指示により追加。 -->
+            <button type="button" class="announcement-toolbar-link announcement-toolbar-insert-link" title="選択した文字にリンクを設定します">リンク</button>
+        </div>
+        <!-- 本文入力欄。contenteditableな<div>にして、ツールバーのボタンで装飾した文字を
+             そのまま画面上で確認しながら書けるようにする（="WYSIWYG"の簡易版）。 -->
+        <div id="announcement-body-editor" class="announcement-body-editor" contenteditable="true"></div>
+
+        <button type="submit">投稿する</button>
+    </form>
+
+    <!-- お知らせの一覧。新しい投稿が上に来る（AnnouncementController.ListAnnouncements参照）。 -->
+    <ul id="announcement-list" class="announcement-list"></ul>
+    <p id="announcement-empty-message" class="equipment-empty-message" hidden>お知らせはまだありません。</p>
+</div>
+
+<!-- お知らせ1件分の表示テンプレート。
+     表示モード（.announcement-view）と編集モード（.announcement-edit-form）を切り替える方式は、
+     Equipment.cshtmlの.equipment-body/.equipment-edit-formと同じ考え方。 -->
+<template id="announcement-item-template">
+    <li class="announcement-item">
+        <!-- 表示モード: 通常はこちらを見せる。本文（.announcement-body-view）はサニタイズ済みの
+             HTMLをそのまま描画する（js/announcements.js側でinnerHTMLに設定する）。 -->
+        <div class="announcement-view">
+            <div class="announcement-header-row">
+                <span class="announcement-title"></span>
+                <span class="announcement-meta"></span>
+            </div>
+            <div class="announcement-body-view"></div>
+            <div class="announcement-actions">
+                <button type="button" class="announcement-edit-button" hidden>編集</button>
+                <button type="button" class="announcement-delete-button" hidden>削除</button>
+            </div>
+        </div>
+
+        <!-- 編集モード: 最初はhiddenにしておき、「編集」ボタンを押したときだけ表示する。
+             新規投稿フォームと同じツールバー構成。 -->
+        <form class="announcement-edit-form" hidden>
+            <div class="task-create-row">
+                <input type="text" class="announcement-edit-title-input" required maxlength="200">
+            </div>
+            <div class="announcement-toolbar">
+                <button type="button" class="announcement-toolbar-link" data-command="bold" title="クリックすると、これ以降に入力する文字が太字になります">太文字</button>
+                <label class="announcement-toolbar-color-label" title="文字色">
+                    文字色
+                    <input type="color" class="announcement-color-input" value="#000000">
+                </label>
+                <label class="announcement-toolbar-size-label" title="文字サイズ">
+                    文字サイズ
+                    <select class="announcement-size-select">
+                        <option value="2">小</option>
+                        <option value="4" selected>中</option>
+                        <option value="6">大</option>
+                        <option value="7">特大</option>
+                    </select>
+                </label>
+                <button type="button" class="announcement-toolbar-link announcement-toolbar-insert-link" title="選択した文字にリンクを設定します">リンク</button>
+            </div>
+            <div class="announcement-edit-body-editor announcement-body-editor" contenteditable="true"></div>
+            <div class="task-edit-buttons">
+                <button type="submit" class="announcement-edit-save-button">保存</button>
+                <button type="button" class="announcement-edit-cancel-button">キャンセル</button>
+            </div>
+        </form>
+    </li>
+</template>
+
+@section Scripts {
+    <script src="/js/api.js?v=@StaticVersion.GetVersion("js/api.js")"></script>
+    <script src="/js/header.js?v=@StaticVersion.GetVersion("js/header.js")"></script>
+    <script src="/js/announcements.js?v=@StaticVersion.GetVersion("js/announcements.js")"></script>
+}

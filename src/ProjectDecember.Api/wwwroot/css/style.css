@@ -2043,3 +2043,204 @@ form button:hover {
     border-radius: 4px;
     font-size: 13px;
 }
+
+/* ===== 社内お知らせ画面（Pages/Announcements.cshtml、2026-12-21、ユーザー指示により追加） ===== */
+
+.announcement-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.announcement-item {
+    padding: 14px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.announcement-header-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+}
+
+.announcement-title {
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.announcement-meta {
+    font-size: 12px;
+    color: #888;
+    white-space: nowrap;
+}
+
+/* お知らせ本文の表示部分。投稿者がツールバーで指定した文字色・文字サイズ・太字が
+   そのまま反映されるよう、ここでは余計な文字サイズ等の指定はしない。 */
+.announcement-body-view {
+    font-size: 14px;
+    /* 1.6だと行間が広く間延びして見えたため、1.4に詰めた
+       （2026-12-21、ユーザー指示により「投稿された文章の行間が広すぎる」との指摘を受けて調整）。 */
+    line-height: 1.4;
+    word-break: break-word;
+}
+
+/* document.execCommandで生成される<div>（改行のたびに挿入される）自体にも行間が乗るため、
+   本文表示欄の内側にある<div>・<p>のmarginを詰めて、行間の間延びを追加で防ぐ
+   （2026-12-21、ユーザー指示により追加）。 */
+.announcement-body-view div,
+.announcement-body-view p {
+    margin: 0;
+}
+
+.announcement-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+/* リッチテキストのツールバー（太字・文字色・文字サイズ）。 */
+.announcement-toolbar {
+    display: flex;
+    /* align-items（flex-end/flex-start等）は各項目の「箱の端」を揃えるだけで、箱の高さが
+       違えば中のテキストの位置は揃わない。「文字色」「文字サイズ」ラベルは中に
+       <input type="color">（高さ24px）や<select>を含んでいて箱が高く、「太文字」は
+       テキスト1行分（線の高さ）しかないため、端をどちらに揃えても箱の高さの差の分だけ
+       テキストの位置がずれて見えていた（2026-12-21、flex-endからflex-startに変えても
+       改善しなかったのはこれが原因）。
+       根本対応として、下の.announcement-toolbar-linkに
+       .announcement-toolbar-color-label等と同じmin-height（24px）を持たせて箱の高さを揃え、
+       align-itemsはcenterに戻す。箱の高さが揃っていれば、centerでも全項目のテキストが
+       同じ高さに並ぶ（2026-12-21、ユーザー指示により「変わってない」との指摘を受けて、
+       端合わせではなく箱の高さを揃える方式に変更）。 */
+    align-items: center;
+    gap: 14px;
+    /* 「太文字」だけが単独の行に折り返され、「文字色」「文字サイズ」が次の行に
+       はみ出して見えていた（2026-12-21、ユーザー指示によりスクリーンショット付きで指摘を受けて
+       修正）。3項目を必ず横1列に並べたいので、折り返しを禁止するnowrapに変更する
+       （以前はwrapにしていたが、狭い画面での折り返し対策よりも、常に1行に並べる見た目を
+       優先する、というユーザーの希望を反映した）。 */
+    flex-wrap: nowrap;
+    padding: 6px 8px;
+    background-color: #f5f5f5;
+    border: 1px solid #ddd;
+    border-bottom: none;
+    border-radius: 4px 4px 0 0;
+}
+
+/* 「太文字」は枠付きのボタンではなく、下線付きのテキストリンクとして表示する
+   （2026-12-21、ユーザー指示により「ボタンじゃなくて文字のリンクにして」との指摘を受けて変更）。
+   <button>要素自体は維持している（クリック操作・フォーム送信を起こさないtype="button"の
+   扱いやすさのため）が、見た目をリンクらしく無色透明の背景・枠なしにしている。
+   セレクターを".announcement-toolbar .announcement-toolbar-link"（クラス2つ）にしているのは、
+   ".task-create-form button"（クラス1つ＋要素1つ、style.css 325行目。投稿フォームの送信ボタン用）
+   の方がCSS詳細度（specificity）が高く、クラス1つだけでは上書きしきれないため
+   （2026-12-21、以前「太字」ボタンのサイズ修正が効かなかった際に判明した問題。詳細は
+   docs/CLAUDE_MISTAKES.md 項目18参照。以後、.task-create-formを流用したフォームの中に
+   ボタン・リンクを増やす場合は、同様にこの詳細度の問題に注意すること）。 */
+.announcement-toolbar .announcement-toolbar-link {
+    /* 「文字色」「文字サイズ」ラベル（.announcement-toolbar-color-label等）と高さ・位置を
+       揃えるため、同じdisplay: flex / align-items: center / font-sizeにする
+       （2026-12-21、ユーザー指示により「太文字が宙に浮いている」との指摘を受けて修正。
+       <button>要素はデフォルトで独自の行の高さ(line-height)を持っており、隣の<label>と
+       縦の基準がずれて見えていた）。
+       さらにmin-heightを.announcement-color-input（下記、高さ24px）と合わせることで、
+       「太文字」の箱の高さ自体を「文字色」「文字サイズ」ラベルの箱の高さに揃える。
+       align-items: centerで文字を箱の中央に置いているので、箱の高さが揃っていないと
+       親(.announcement-toolbar)側でどう揃えても文字位置はずれて見える
+       （2026-12-21、min-heightが無かったため改善しなかった問題を修正）。 */
+    display: flex;
+    align-items: center;
+    min-height: 24px;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    color: #1a73e8;
+    text-decoration: underline;
+    font-size: 12px;
+    line-height: normal;
+    cursor: pointer;
+}
+
+.announcement-toolbar .announcement-toolbar-link:hover {
+    color: #0d47a1;
+}
+
+.announcement-toolbar-color-label,
+.announcement-toolbar-size-label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    /* style.css 49行目の"form label"ルールが margin-top: 12px / margin-bottom: 4px を
+       付けてくる（このラベルもform要素の中にあるため）。ここで上書きして打ち消さないと、
+       「文字色」「文字サイズ」だけ上に余白ができて「太文字」と位置がずれて見えてしまう
+       （2026-12-21、ユーザー指示により「topのマージンをなくして」との指摘を受けて追加）。 */
+    margin: 0;
+    font-size: 12px;
+    color: #555;
+    /* .announcement-toolbar（display:flex）の中で、ラベル文字列の途中で折り返されて
+       縦に間延びしていたため、折り返されないようにする
+       （2026-12-21、ユーザー指示により「文字色・文字サイズの横幅が狭すぎて改行される」との
+       指摘を受けて追加）。 */
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.announcement-color-input {
+    width: 28px;
+    height: 24px;
+    padding: 0;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.announcement-size-select {
+    padding: 2px 4px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+/* 本文入力欄(contenteditable)。ツールバーの直下に続けて表示するため、ツールバー側の
+   border-radiusと噛み合うよう上側の角は丸めない。 */
+.announcement-body-editor {
+    min-height: 120px;
+    padding: 8px 10px;
+    border: 1px solid #ddd;
+    border-radius: 0 0 4px 4px;
+    background-color: #fff;
+    font-size: 14px;
+    /* 行間を詰めてほしいとのユーザー指示により1.6から変更
+       （2026-12-21。この入力欄はcontenteditableで、改行するたびに<div>が1つ増える仕組みのため、
+       line-heightを小さくするほど行と行の間隔が詰まって見える）。 */
+    line-height: 1.3;
+}
+
+/* document.execCommandで生成される<div>（改行のたびに挿入される）自体にも行間が乗るため、
+   本文入力欄の内側にある<div>・<p>のmarginを詰めて、行間の間延びを追加で防ぐ
+   （.announcement-body-view側は2092行目で既に対応済みだったが、入力欄
+   (.announcement-body-editor)側には無かったため、新規投稿時は気づかず、お知らせを
+   既存の内容で編集モードを開いたとき（＝<div>が複数含まれるHTMLがeditBodyEditor.innerHTMLに
+   読み込まれたとき）だけ行間が非常に広く見えていた。2026-12-21、ユーザー指示により
+   「編集ボタンを押すと行間が非常に広くなる」との指摘を受けて追加）。 */
+.announcement-body-editor div,
+.announcement-body-editor p {
+    margin: 0;
+}
+
+.announcement-body-editor:focus {
+    outline: 2px solid #90caf9;
+    outline-offset: -1px;
+}
+
+/* 備品の編集フォームと同じ理由（CLAUDE.md参照）で、hidden属性がdisplay指定を持つクラスに
+   よって上書きされないよう明示的に指定しておく。.announcement-edit-formはtask-create-formを
+   流用しておらず単独のformのため元々display指定は無いが、将来他のクラスと組み合わせて
+   流用された場合に備えて念のため用意しておく。 */
+.announcement-edit-form[hidden] {
+    display: none;
+}

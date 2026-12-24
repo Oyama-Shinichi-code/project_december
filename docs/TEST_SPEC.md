@@ -380,6 +380,44 @@ ClosedXML（MITライセンス、完全無料）を使用。PDF化しても見�
 
 ---
 
+## 社内お知らせ管理機能（`tests_dotnet/ProjectDecember.Api.Tests/AnnouncementTests.cs`）
+
+ベースURL: `/api/announcements`
+
+2026-12-21、ユーザー指示により「現在メールでいちいち送られてきているお知らせを、アプリ上で
+まとめて見られるようにしたい」という要望から追加。投稿・編集・削除は管理者のみ、閲覧は
+ログイン中の全ユーザーが行える（Equipmentと同じ権限方針）。本文はリッチテキスト（太字・文字色・
+文字サイズ・リンク挿入）対応のため、保存前に必ずサーバー側でHTMLサニタイズ（`HtmlSanitizer`ライブラリ）を行う。
+
+| テスト名 | 確認している仕様 |
+|---|---|
+| `CreateAnnouncement_RequiresLogin` | 未ログイン状態で投稿しようとすると401エラーになる。 |
+| `CreateAnnouncement_AsNonAdmin_Fails` | 一般メンバーが投稿しようとすると403エラーになる。 |
+| `CreateAnnouncement_AsAdmin_Succeeds` | 管理者はお知らせを投稿できる。投稿者名(`author_username`)が記録され、新規投稿直後は`updated_at`がnull。 |
+| `CreateAnnouncement_SanitizesDangerousHtml` | `<script>`タグ・`onerror`属性・`<img>`タグは保存時に取り除かれる一方、許可タグ（`<b>`、`color`スタイル等）は残る。 |
+| `CreateAnnouncement_AllowsSafeLinkButStripsJavascriptScheme` | `<a href="https://...">`は許可され保存される一方、`href="javascript:..."`のような危険なスキームはHtmlSanitizerのAllowedSchemesチェックで無害化される。 |
+| `ListAnnouncements_VisibleToNonAdminUsers` | 一覧の閲覧は一般メンバーでも可能（Equipmentの一覧閲覧と同じ方針）。 |
+| `UpdateAnnouncement_AsAdmin_Succeeds` | 管理者はタイトル・本文を編集できる。編集すると`updated_at`が記録される。 |
+| `UpdateAnnouncement_AsNonAdmin_Fails` | 一般メンバーが編集しようとすると403エラーになる。 |
+| `DeleteAnnouncement_AsAdmin_Succeeds` | 管理者はお知らせを削除できる。 |
+| `DeleteAnnouncement_AsNonAdmin_Fails` | 一般メンバーが削除しようとすると403エラーになる。 |
+
+### このコードから分かる仕様（補足）
+- 投稿者(`AuthorUserId`)が退職等でユーザー削除された場合も、お知らせ自体は記録として残す
+  （`AuthorUserId`が`null`になるだけ。Equipmentの`CurrentBorrower`と同じ`SetNull`方針）。
+- リッチテキストの入力は、ブラウザ標準の`document.execCommand`を使った簡易ツールバー
+  （太字・文字色・文字サイズ・リンク挿入）で行う。生成されるHTML（`<b>`、`<span style="color:...">`、
+  `<font size="...">`、`<a href="...">`）のうち、サーバー側の`HtmlSanitizer`で許可したタグ・
+  CSSプロパティ（`color`/`font-size`/`font-weight`/`text-decoration`）のみが保存される。
+- 本文中のリンクは、表示時にクライアント側（`js/announcements.js`）で必ず
+  `target="_blank" rel="noopener noreferrer"`を付け直してから描画する。サーバー側の
+  `HtmlSanitizer`はtarget/rel属性自体を許可しておらず保存時に取り除かれるため、
+  投稿者が何を入力しても表示時に一律で安全な属性に揃う。
+- 編集・削除APIは、どのお知らせかをタイトルではなくID(`announcementId`)で特定する。
+- 一覧は投稿日時の降順（新しい投稿が先頭）で返される。
+
+---
+
 ## 未カバーの観点（今後追加検討）
 - タスクのタイトルが空文字・16文字以上の場合の挙動（バリデーションエラーになるはずだが、現時点でテスト未作成）。
 - パスワードが8文字未満での新規登録時の挙動確認。

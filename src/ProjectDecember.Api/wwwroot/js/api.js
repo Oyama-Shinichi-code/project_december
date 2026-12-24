@@ -187,4 +187,21 @@ const api = {
     // アサインを解除する（管理者専用）。ProjectController.DeleteAssignment に対応。
     deleteAssignment: (projectId, assignmentId) =>
         apiRequest(`/api/projects/${projectId}/assignments/${assignmentId}`, "DELETE"),
+
+    // お知らせの一覧を取得する（ログイン中の全ユーザーが閲覧可能）。
+    // AnnouncementController.ListAnnouncements に対応（2026-12-21、ユーザー指示により追加）。
+    listAnnouncements: () => apiRequest("/api/announcements", "GET"),
+
+    // 新しいお知らせを投稿する（管理者専用）。AnnouncementController.CreateAnnouncement に対応。
+    // bodyHtmlには、リッチテキストエディタ（太字・文字色・文字サイズ）が生成したHTMLをそのまま渡す
+    // （サニタイズはサーバー側で行うため、ここでは特別な処理をしない）。
+    createAnnouncement: (title, bodyHtml) =>
+        apiRequest("/api/announcements", "POST", { title: title, body_html: bodyHtml }),
+
+    // お知らせを編集する（管理者専用）。AnnouncementController.UpdateAnnouncement に対応。
+    updateAnnouncement: (announcementId, title, bodyHtml) =>
+        apiRequest(`/api/announcements/${announcementId}`, "PUT", { title: title, body_html: bodyHtml }),
+
+    // お知らせを削除する（管理者専用）。AnnouncementController.DeleteAnnouncement に対応。
+    deleteAnnouncement: (announcementId) => apiRequest(`/api/announcements/${announcementId}`, "DELETE"),
 };
