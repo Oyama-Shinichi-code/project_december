@@ -1599,7 +1599,11 @@ form button:hover {
 
 .wiki-search-input {
     flex: 1;
-    max-width: 480px;
+    /* プレースホルダー文字列（「キーワードで検索（スペース区切りで複数指定するとOR検索になります）」）が
+       480pxだと途中で切れてしまっていたため、700pxに広げた
+       （2026-12-21、ユーザー指示により「検索ウィンドウの横幅を広く、プレースホルダーが切れている」
+       との指摘を受けて修正）。 */
+    max-width: 700px;
     padding: 8px 12px;
     border: 1px solid #ccc;
     border-radius: 4px;
