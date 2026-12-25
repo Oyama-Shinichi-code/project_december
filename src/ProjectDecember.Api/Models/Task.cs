@@ -62,4 +62,11 @@ public class Task
     // 全く同じ操作（TasksController）で個別に行える想定）。
     public int? RecurringTaskId { get; set; }
     public RecurringTask? RecurringTaskTemplate { get; set; }
+
+    // 期限通知メールを送信済みかどうかのフラグ。期日当日の0時（または登録時点で
+    // 既に期日を過ぎている/当日の場合は登録直後）に1回だけ送信するための目印。
+    // 一度送ったタスクを編集しても再送はしない（DueDateを変更した場合のみ、
+    // コントローラー側でこのフラグをfalseに戻して再送対象にする）。
+    // 2026-12-25、ユーザー指示によりタスク期限通知メール機能を追加した際に追加。
+    public bool DueDateNotificationSent { get; set; } = false;
 }

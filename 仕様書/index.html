@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<!--
+  このファイルについて:
+  project_december の仕様書・設計書。本来は実装前に作成すべきものだが、
+  機能を先に実装してしまったため、後追いで作成している（2026-12-24〜）。
+  完全にローカルで閲覧するための単一HTMLファイルで、ブラウザで開くだけで見られる
+  （Webアプリ本体とは無関係・サーバー不要）。
+
+  構成: 左側に機能ごとのタブ（ナビゲーション）、右側に選択中の機能の仕様を表示する。
+  機能を1つ仕上げるたびに、このファイルに新しいタブ（<section>とナビボタン）を追記していく想定。
+-->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>project_december 仕様書・設計書</title>
+<style>
+  /* ===== 全体レイアウト ===== */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+    background: #f4f6f5;
+    color: #1b2a22;
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* 左側: タブ切り替え用のナビゲーション */
+  nav.sidebar {
+    width: 240px;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, #1b4332 0%, #2d6a4f 100%);
+    color: #fff;
+    padding: 24px 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  nav.sidebar h1 {
+    font-size: 16px;
+    margin: 0 20px 20px;
+    line-height: 1.5;
+    font-weight: 600;
+  }
+  nav.sidebar .status-note {
+    margin: 0 20px 20px;
+    font-size: 11px;
+    color: #cfe8db;
+    line-height: 1.6;
+  }
+  nav.sidebar button.tab-link {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    color: #e8f3ec;
+    padding: 12px 20px;
+    font-size: 14px;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  nav.sidebar button.tab-link:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+  nav.sidebar button.tab-link.is-active {
+    background: rgba(255, 255, 255, 0.15);
+    border-left-color: #a7f3d0;
+    font-weight: 600;
+  }
+  nav.sidebar button.tab-link.is-disabled {
+    color: rgba(255,255,255,0.35);
+    cursor: default;
+  }
+  nav.sidebar button.tab-link.is-disabled:hover {
+    background: none;
+  }
+
+  /* 右側: 選択中タブの内容 */
+  main.content {
+    flex: 1;
+    padding: 32px 48px;
+    max-width: 1000px;
+  }
+  section.tab-panel { display: none; }
+  section.tab-panel.is-active { display: block; }
+
+  h2.feature-title {
+    font-size: 26px;
+    margin: 0 0 4px;
+    color: #1b4332;
+  }
+  p.feature-subtitle {
+    margin: 0 0 28px;
+    color: #5a6b60;
+    font-size: 13px;
+  }
+
+  h3.block-title {
+    font-size: 18px;
+    margin: 36px 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid #d9e6df;
+    color: #2d6a4f;
+  }
+  h3.block-title:first-of-type { margin-top: 0; }
+
+  h4.sub-title {
+    font-size: 15px;
+    margin: 20px 0 8px;
+    color: #1b4332;
+  }
+
+  table.spec-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 16px;
+    font-size: 13px;
+    background: #fff;
+  }
+  table.spec-table th, table.spec-table td {
+    border: 1px solid #d9e6df;
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  table.spec-table th {
+    background: #e8f3ec;
+    color: #1b4332;
+    font-weight: 600;
+  }
+  table.spec-table td code, p code, li code {
+    background: #eef2f0;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #1b4332;
+  }
+
+  ul.plain-list, ol.plain-list {
+    font-size: 13px;
+    line-height: 1.8;
+    margin: 8px 0 16px;
+    padding-left: 22px;
+  }
+
+  .method-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-right: 6px;
+    color: #fff;
+  }
+  .method-GET { background: #2563eb; }
+  .method-POST { background: #16a34a; }
+  .method-PUT { background: #d97706; }
+  .method-DELETE { background: #dc2626; }
+
+  .note-box {
+    background: #fff8e6;
+    border: 1px solid #f0d998;
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+    line-height: 1.7;
+    margin: 10px 0 18px;
+    color: #6b5a1f;
+  }
+  .note-box strong { color: #8a6d12; }
+
+  .status-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 999px;
+    margin-left: 10px;
+    vertical-align: middle;
+  }
+  .status-draft { background: #fff3cd; color: #8a6d12; }
+  .status-confirmed { background: #d1f2df; color: #1b4332; }
+
+  /* 画面フロー図（簡易、矢印はCSSの疑似要素で表現） */
+  .flow-diagram {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 12px 0 20px;
+    font-size: 13px;
+  }
+  .flow-box {
+    background: #fff;
+    border: 1.5px solid #2d6a4f;
+    border-radius: 6px;
+    padding: 8px 14px;
+    color: #1b4332;
+    font-weight: 600;
+  }
+  .flow-arrow { color: #5a6b60; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <h1>project_december<br>仕様書・設計書</h1>
+  <p class="status-note">実装後に後追いで作成中。<br>1機能ずつ確認を取りながら追加していく。</p>
+
+  <button class="tab-link is-active" data-tab="auth" onclick="switchTab('auth')">① ユーザー認証</button>
+  <button class="tab-link" data-tab="tasks" onclick="switchTab('tasks')">② タスク管理</button>
+  <button class="tab-link" data-tab="stats" onclick="switchTab('stats')">③ タスク統計</button>
+  <button class="tab-link" data-tab="profile" onclick="switchTab('profile')">④ プロフィール</button>
+  <button class="tab-link" data-tab="admin" onclick="switchTab('admin')">⑤ メンバー管理</button>
+  <button class="tab-link" data-tab="project" onclick="switchTab('project')">⑥ 案件管理・マッチング</button>
+  <button class="tab-link" data-tab="equipment" onclick="switchTab('equipment')">⑦ 備品管理</button>
+  <button class="tab-link" data-tab="wiki" onclick="switchTab('wiki')">⑧ Wiki</button>
+  <button class="tab-link" data-tab="overview" onclick="switchTab('overview')">⑨ 全体構成・DB全体像</button>
+  <button class="tab-link" data-tab="devguide" onclick="switchTab('devguide')">⑩ 開発仕様（新規参加者向け）</button>
+</nav>
+
+<main class="content">
+
+  <!-- ============================================================ -->
+  <!-- タブ①: ユーザー認証                                           -->
+  <!-- ============================================================ -->
+  <section class="tab-panel is-active" id="tab-auth">
+    <h2 class="feature-title">① ユーザー認証<span class="status-badge status-confirmed">確認済み</span></h2>
+    <p class="feature-subtitle">ログイン / 新規登録 / ログアウト / 権限（管理者・一般メンバー） / アカウント削除</p>
+
+    <h3 class="block-title">1. 要件定義</h3>
+
+    <h4 class="sub-title">1-1. この機能の目的</h4>
+    <ul class="plain-list">
+      <li>社内の複数ユーザーが、それぞれ自分専用のアカウントでログインして使う前提のWebアプリにするための基盤機能。</li>
+      <li>ユーザーごとにタスクやプロフィール等のデータを分離して管理する（他人のデータは原則見えない）。</li>
+      <li>管理者（Admin）と一般メンバー（Member）の2段階の権限を持たせ、管理者だけが使える機能（案件管理・備品管理・メンバー一覧 等）を制御する。</li>
+    </ul>
+
+    <h4 class="sub-title">1-2. 権限（ロール）の考え方</h4>
+    <table class="spec-table">
+      <tr><th>ロール</th><th>できること</th></tr>
+      <tr>
+        <td><code>Member</code>（一般メンバー）</td>
+        <td>ログイン後の基本機能（タスク管理・プロフィール編集等）を利用できる。管理者専用機能は利用不可。</td>
+      </tr>
+      <tr>
+        <td><code>Admin</code>（管理者）</td>
+        <td>一般メンバーの全機能に加え、メンバー一覧の閲覧・昇格/降格、他ユーザーのプロフィール閲覧、案件管理・備品管理などを利用できる。</td>
+      </tr>
+    </table>
+
+    <div class="note-box">
+      <strong>固定の初期管理者アカウント（<code>master_admin</code>）について:</strong>
+      アプリ起動時に、このユーザー名の管理者アカウントが存在しなければ自動的に作成される（シード処理）。
+      本アプリは複数人で共有する1つのオンライン環境（デプロイ先サーバー）として運用しており、
+      その共有環境上で管理者アカウントが0人になってしまう事態を防ぐための仕組み
+      （誤って全員を降格・削除しても、必ず<code>master_admin</code>でログインし直せるようにする）。
+      このアカウントは<strong>削除も降格もできない</strong>（APIレベルで禁止されている）。
+      具体的な昇格・降格操作やメンバー一覧画面の仕様は「④ メンバー管理」タブを参照。
+    </div>
+
+    <h4 class="sub-title">1-3. 新規登録・ログインのルール</h4>
+    <ul class="plain-list">
+      <li>新規登録時は常に <code>Member</code>（一般メンバー）として作成される。管理者への昇格は、別の管理者が管理画面から行う（自己申告での昇格は不可）。</li>
+      <li>ユーザー名は重複登録不可（同じユーザー名で2人目は登録できない）。</li>
+      <li>パスワードは平文で保存せず、BCryptでハッシュ化してからDBに保存する。</li>
+      <li>ログイン失敗時（ユーザー名が存在しない／パスワードが違う）は、どちらも同じエラーメッセージを返す。「そのユーザー名が登録されているかどうか」が外部から推測できないようにするため。</li>
+    </ul>
+
+    <h4 class="sub-title">1-4. アカウント削除のルール</h4>
+    <ul class="plain-list">
+      <li>ユーザーは自分のアカウントを削除できる（他人のアカウントは削除不可）。</li>
+      <li>誤操作・第三者による削除を防ぐため、削除時にパスワードの再入力（本人確認）を必須とする。</li>
+      <li>固定の初期管理者アカウント（<code>master_admin</code>）は削除できない。</li>
+      <li>アカウントを削除すると、そのユーザーが持つタスク・カテゴリー等の関連データもすべて連動して削除される（DB側のカスケード削除設定による）。</li>
+    </ul>
+
+    <h3 class="block-title">2. 画面仕様</h3>
+
+    <h4 class="sub-title">2-1. 画面遷移の全体像</h4>
+    <div class="flow-diagram">
+      <div class="flow-box">/login（ログイン）</div>
+      <span class="flow-arrow">⇄</span>
+      <div class="flow-box">/register（新規登録）</div>
+    </div>
+    <div class="flow-diagram">
+      <div class="flow-box">/login（ログイン成功）</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-box">/（トップ画面 = タスク一覧）</div>
+    </div>
+    <p style="font-size:12.5px;color:#5a6b60;">※ 管理者によるメンバー一覧・昇格/降格（/admin/users）は「④ メンバー管理」タブを参照。</p>
+
+    <h4 class="sub-title">2-2. /login（ログイン画面）</h4>
+    <table class="spec-table">
+      <tr><th>項目</th><th>内容</th></tr>
+      <tr><td>入力項目</td><td>ユーザー名（必須）、パスワード（必須、入力時は伏字表示）</td></tr>
+      <tr><td>操作</td><td>「ログイン」ボタン押下で送信。「新規登録」リンクで /register へ遷移。</td></tr>
+      <tr><td>成功時</td><td>セッションにユーザーIDを保存し、トップ画面（タスク一覧）へ遷移する。</td></tr>
+      <tr><td>失敗時</td><td>画面内にエラーメッセージを表示する（「ユーザー名またはパスワードが違います」等。通常は<code>hidden</code>属性で非表示になっている要素をJSで表示状態に切り替える）。</td></tr>
+    </table>
+
+    <h4 class="sub-title">2-3. /register（新規登録画面）</h4>
+    <table class="spec-table">
+      <tr><th>項目</th><th>内容</th></tr>
+      <tr><td>入力項目</td><td>ユーザー名（必須、最大50文字、重複不可）、パスワード（必須）</td></tr>
+      <tr><td>操作</td><td>「登録」ボタン押下で送信。「ログイン画面に戻る」リンクあり。</td></tr>
+      <tr><td>成功時</td><td>登録完了後、ログイン画面へ遷移する（自動ログインはしない）。</td></tr>
+      <tr><td>失敗時</td><td>「ユーザー名が既に使われています」等のエラーメッセージを画面内に表示する。</td></tr>
+    </table>
+
+    <h3 class="block-title">3. API仕様</h3>
+
+    <h4 class="sub-title">3-1. 認証系 API（<code>AuthController</code>, ベースパス <code>/api/auth</code>）</h4>
+    <table class="spec-table">
+      <tr><th>エンドポイント</th><th>説明</th><th>リクエスト</th><th>レスポンス</th></tr>
+      <tr>
+        <td><span class="method-badge method-POST">POST</span><code>/api/auth/register</code></td>
+        <td>新規ユーザー登録</td>
+        <td><code>{ username, password }</code></td>
+        <td>201: <code>{ id, username, role }</code><br>400: ユーザー名重複</td>
+      </tr>
+      <tr>
+        <td><span class="method-badge method-POST">POST</span><code>/api/auth/login</code></td>
+        <td>ログイン</td>
+        <td><code>{ username, password }</code></td>
+        <td>200: <code>{ id, username, role }</code><br>401: 認証失敗</td>
+      </tr>
+      <tr>
+        <td><span class="method-badge method-POST">POST</span><code>/api/auth/logout</code></td>
+        <td>ログアウト</td>
+        <td>なし</td>
+        <td>200: <code>{ message }</code></td>
+      </tr>
+      <tr>
+        <td><span class="method-badge method-GET">GET</span><code>/api/auth/me</code></td>
+        <td>ログイン中のユーザー情報を取得</td>
+        <td>なし</td>
+        <td>200: <code>{ id, username, role }</code><br>401: 未ログイン</td>
+      </tr>
+      <tr>
+        <td><span class="method-badge method-DELETE">DELETE</span><code>/api/auth/me</code></td>
+        <td>自分のアカウントを削除（本人確認あり）</td>
+        <td><code>{ password }</code></td>
+        <td>204: 削除成功<br>401: 未ログイン<br>403: パスワード不一致 / 初期管理者は削除不可</td>
+      </tr>
+    </table>
+
+    <p style="font-size:12.5px;color:#5a6b60;">※ メンバー一覧・昇格/降格の管理者系API（<code>/api/admin/users</code> 等）は「④ メンバー管理」タブで扱う。</p>
+
+    <h3 class="block-title">4. DB項目（<code>Users</code> テーブル）</h3>
+    <p style="font-size:12.5px;color:#5a6b60;">※ 型名末尾の「?」は「未入力（null）も許される項目」という意味（C#のnull許容型の記法）。付いていないものは必須項目。</p>
+    <table class="spec-table">
+      <tr><th>カラム名</th><th>型</th><th>説明</th></tr>
+      <tr><td>Id</td><td>int（主キー、自動採番）</td><td>ユーザーの一意なID。</td></tr>
+      <tr><td>Username</td><td>string（最大50文字、必須、一意）</td><td>ログイン時に使うユーザー名。</td></tr>
+      <tr><td>HashedPassword</td><td>string（最大255文字、必須）</td><td>BCryptでハッシュ化したパスワード。平文は保存しない。</td></tr>
+      <tr><td>CreatedAt</td><td>DateTime</td><td>登録日時（UTC）。</td></tr>
+      <tr><td>Role</td><td>enum（<code>Member</code> / <code>Admin</code>）</td><td>権限区分。デフォルトは <code>Member</code>。</td></tr>
+    </table>
+    <p style="font-size:12.5px;color:#5a6b60;">
+      関連: 1人のユーザーは複数のタスク（<code>Tasks</code>）・複数のカテゴリー（<code>Categories</code>）・
+      1件のプロフィール（<code>Profile</code>、1対1）を持つ。ユーザー削除時はすべて連動して削除される（カスケード削除）。
+    </p>
+
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- タブ②: タスク管理                                             -->
+  <!-- ============================================================ -->
+  <section class="tab-panel" id="tab-tasks">
+    <h2 class="feature-title">② タスク管理<span class="status-badge status-confirmed">確認済み</span></h2>
+    <p class="feature-subtitle">タスクCRUD / カテゴリー分け / 優先度 / 繰り返しタスク / カレンダー表示 / キーワード検索</p>
+
+    <h3 class="block-title">1. 要件定義</h3>
+
+    <h4 class="sub-title">1-1. この機能の目的</h4>
+    <ul class="plain-list">
+      <li>ログイン中ユーザー自身のタスク（TODO項目）をCRUD（作成・一覧・更新・削除）で管理する、アプリのメイン機能。</li>
+      <li>カテゴリー分け・優先度・期限・繰り返し設定・キーワード検索・カレンダー表示を持ち、個人のタスク管理を一通りカバーする。</li>
+    </ul>
+
+    <h4 class="sub-title">1-2. カテゴリー分けのルール</h4>
+    <ul class="plain-list">
+      <li>ユーザーごとに独立したカテゴリーを作成できる（同一ユーザー内で同名不可、最大50文字）。</li>
+      <li>タスク作成・編集時に、既存カテゴリーから選ぶか、その場で新規作成できる。</li>
+      <li>カテゴリーを削除しても、そのカテゴリーに属していたタスクは消えず「未分類」（<code>CategoryId = null</code>）に戻る。</li>
+    </ul>
+
+    <h4 class="sub-title">1-3. 優先度</h4>
+    <p>高（High）/ 中（Medium、デフォルト）/ 低（Low）の3段階。</p>
+
+    <h4 class="sub-title">1-4. 一覧の並び順（固定ルール）</h4>
+    <ol class="plain-list">
+      <li>完了状態（未完了が先）</li>
+      <li>優先度（高いものが先）</li>
+      <li>期限の有無（設定済みが先）</li>
+      <li>期限日の昇順</li>
+    </ol>
+
+    <h4 class="sub-title">1-5. 絞り込み・キーワード検索</h4>
+    <p>カテゴリー・優先度・キーワード（タイトル/詳細の部分一致、大文字小文字区別なし）で絞り込める。すべてAND条件で組み合わせ可能。</p>
+
+    <h4 class="sub-title">1-6. 繰り返しタスク</h4>
+    <ul class="plain-list">
+      <li>毎日（Daily）/ 毎週（Weekly、曜日を複数指定）/ 毎月（Monthly、日付を1〜31で指定）の3種類。</li>
+      <li>開始日・終了日は<strong>両方必須</strong>（無期限の繰り返しは不可）。</li>
+      <li>作成した時点で、該当する全日付分の通常タスクを一括生成する（後から追加生成されるバッチ処理ではない）。</li>
+      <li>毎月31日指定などで該当日が存在しない月はスキップされる。</li>
+      <li>生成されたタスクは、通常のタスクと全く同じ操作（完了切替・編集・削除）ができる。</li>
+      <li>繰り返し設定（テンプレート）を削除すると、生成済みタスクも（完了済みかどうかに関わらず）連動して削除される。</li>
+    </ul>
+
+    <h4 class="sub-title">1-7. 完了日時の記録</h4>
+    <p>
+      <code>CompletedAt</code> は「完了にした瞬間の日時」だけを記録する専用の項目。
+      タイトル編集などでも更新される <code>UpdatedAt</code> とは別に持っている（タスク統計の「週ごとの完了数」集計のため）。
+      未完了に戻すと <code>null</code> に戻る。
+    </p>
+
+    <h3 class="block-title">2. 画面仕様</h3>
+
+    <h4 class="sub-title">2-1. /tasks（タスク一覧、メイン画面）</h4>
+    <table class="spec-table">
+      <tr><th>項目</th><th>内容</th></tr>
+      <tr><td>新規作成フォーム</td><td>タイトル（必須）、詳細（複数行）、期限、優先度（デフォルト「中」）、カテゴリー（既存選択／その場で新規作成／未分類）</td></tr>
+      <tr><td>繰り返し設定</td><td>「繰り返しタスクにする」チェックボックスをONにすると、通常の期限入力欄が無効化され、代わりに間隔種別・曜日（毎週時）・日付（毎月時）・開始日・終了日の入力欄が表示される。</td></tr>
+      <tr><td>表示切替</td><td>一覧表示 ⇔ カレンダー表示を同一画面内で切り替え可能。絞り込み条件（カテゴリー・優先度・キーワード）は両表示で共通して使われる。</td></tr>
+      <tr><td>カレンダー表示</td><td>月送り、日付セルクリックでその日のタスク詳細モーダル、「＋」ボタンでその日付が入った状態の新規作成モーダルを開ける。期限未設定のタスクはカレンダー下部に別リストで表示する。</td></tr>
+      <tr><td>タスク1件の表示</td><td>完了切替ボタン、表示モード⇔編集モードの切り替え、編集・削除ボタンを持つ。</td></tr>
+      <tr><td>その他</td><td>画面最下部にアカウント削除の導線（本人確認モーダル）を配置。</td></tr>
+    </table>
+
+    <h3 class="block-title">3. API仕様</h3>
+
+    <h4 class="sub-title">3-1. タスク本体（<code>TasksController</code>, ベースパス <code>/api/tasks</code>）</h4>
+    <table class="spec-table">
+      <tr><th>エンドポイント</th><th>説明</th><th>備考</th></tr>
+      <tr>
+        <td><span class="method-badge method-POST">POST</span><code>/api/tasks</code></td>
+        <td>タスク作成</td>
+        <td><code>TaskCreateRequest</code> を受け取り201で作成後のタスクを返す。</td>
+      </tr>
+      <tr>
+        <td><span class="method-badge method-GET">GET</span><code>/api/tasks?category_id=&amp;priority=&amp;search=</code></td>
+        <td>一覧取得（絞り込み対応）</td>
+        <td>200: 一覧 / 401: 未ログイン</td>
+      </tr>
+      <tr>
+        <td><span class="method-badge method-PUT">PATCH</span><code>/api/tasks/{taskId}</code></td>
+        <td>部分更新</td>
+        <td>JSONに含まれる項目だけを更新する（部分更新）。200/401/404/422（タイトル文字数超過・カテゴリ不正・優先度不正）</td>
+      </tr>
+      <tr>
+        <td><span class="method-badge method-DELETE">DELETE</span><code>/api/tasks/{taskId}</code></td>
+        <td>削除</td>
+        <td>204/401/404。取り消し確認の仕組みはなく即時削除される。</td>
+      </tr>
+    </table>
+
+    <h4 class="sub-title">3-2. カテゴリー（<code>CategoriesController</code>, ベースパス <code>/api/categories</code>）</h4>
+    <table class="spec-table">
+      <tr><th>エンドポイント</th><th>説明</th></tr>
+      <tr><td><span class="method-badge method-GET">GET</span><code>/api/categories</code></td><td>一覧取得（名前順）</td></tr>
+      <tr><td><span class="method-badge method-POST">POST</span><code>/api/categories</code></td><td>作成（<code>{ name }</code>、同名重複は400）</td></tr>
+      <tr><td><span class="method-badge method-DELETE">DELETE</span><code>/api/categories/{categoryId}</code></td><td>削除（紐づくタスクは未分類に戻す）</td></tr>
+    </table>
+
+    <h4 class="sub-title">3-3. 繰り返しタスク（<code>RecurringTasksController</code>, ベースパス <code>/api/recurring-tasks</code>）</h4>
+    <table class="spec-table">
+      <tr><th>エンドポイント</th><th>説明</th></tr>
+      <tr><td><span class="method-badge method-POST">POST</span><code>/api/recurring-tasks</code></td><td>作成。422: タイトル文字数超過／開始日・終了日の関係が不正／曜日・日付の未指定</td></tr>
+      <tr><td><span class="method-badge method-GET">GET</span><code>/api/recurring-tasks</code></td><td>一覧（作成日降順、生成済みタスク件数を含む）</td></tr>
+      <tr><td><span class="method-badge method-DELETE">DELETE</span><code>/api/recurring-tasks/{recurringTaskId}</code></td><td>削除（生成済みタスクも連動して削除）</td></tr>
+    </table>
+
+    <p style="font-size:12.5px;color:#5a6b60;">
+      共通の挙動: 全エンドポイントで未ログイン時は401。他人が持つリソースへのアクセスは
+      （存在有無を教えないため）404として扱う。
+      ※ タスク統計API（<code>/api/stats/summary</code>）は「③ タスク統計」タブを参照。
+    </p>
+
+    <h3 class="block-title">4. DB項目</h3>
+    <p style="font-size:12.5px;color:#5a6b60;">※ 型名末尾の「?」は「未入力（null）も許される項目」という意味（C#のnull許容型の記法）。付いていないものは必須項目。</p>
+
+    <h4 class="sub-title">4-1. Task（タスク本体）</h4>
+    <table class="spec-table">
+      <tr><th>カラム名</th><th>型</th><th>説明</th></tr>
+      <tr><td>Id</td><td>int（主キー）</td><td>タスクの一意なID。</td></tr>
+      <tr><td>UserId</td><td>int（外部キー→Users）</td><td>所有者ユーザー。</td></tr>
+      <tr><td>CategoryId</td><td>int?（外部キー→Categories）</td><td>所属カテゴリー。未分類ならnull。</td></tr>
+      <tr><td>Title</td><td>string（必須、最大200文字）</td><td>タイトル。</td></tr>
+      <tr><td>Description</td><td>string?</td><td>詳細説明（任意）。</td></tr>
+      <tr><td>DueDate</td><td>DateOnly?</td><td>期限（日付のみ、任意）。</td></tr>
+      <tr><td>IsDone</td><td>bool（デフォルトfalse）</td><td>完了フラグ。</td></tr>
+      <tr><td>Priority</td><td>enum（High/Medium/Low、デフォルトMedium）</td><td>優先度。</td></tr>
+      <tr><td>CreatedAt</td><td>DateTime</td><td>作成日時（UTC）。</td></tr>
+      <tr><td>UpdatedAt</td><td>DateTime</td><td>最終更新日時（UTC）。</td></tr>
+      <tr><td>CompletedAt</td><td>DateTime?</td><td>完了にした瞬間の日時のみを記録。未完了に戻すとnull。</td></tr>
+      <tr><td>RecurringTaskId</td><td>int?（外部キー→RecurringTasks）</td><td>繰り返しタスクから自動生成された場合の元テンプレートID。手動作成タスクはnull。</td></tr>
+    </table>
+
+    <h4 class="sub-title">4-2. Category（カテゴリー）</h4>
+    <table class="spec-table">
+      <tr><th>カラム名</th><th>型</th><th>説明</th></tr>
+      <tr><td>Id</td><td>int（主キー）</td><td></td></tr>
+      <tr><td>UserId</td><td>int（外部キー→Users）</td><td>所有者ユーザー。</td></tr>
+      <tr><td>Name</td><td>string（必須、最大50文字、ユーザー内一意）</td><td>カテゴリー名。</td></tr>
+    </table>
+
+    <h4 class="sub-title">4-3. RecurringTask（繰り返しタスクのテンプレート）</h4>
+    <table class="spec-table">
+      <tr><th>カラム名</th><th>型</th><th>説明</th></tr>
+      <tr><td>Id</td><td>int（主キー）</td><td></td></tr>
+      <tr><td>UserId</td><td>int（外部キー→Users）</td><td>所有者ユーザー。</td></tr>
+      <tr><td>CategoryId</td><td>int?（外部キー→Categories）</td><td>生成されるタスクに付与するカテゴリー。</td></tr>
+      <tr><td>Title</td><td>string（必須、最大200文字）</td><td>生成されるタスクのタイトル。</td></tr>
+      <tr><td>Description</td><td>string?</td><td>生成されるタスクの詳細。</td></tr>
+      <tr><td>Priority</td><td>enum（デフォルトMedium）</td><td>生成されるタスクの優先度。</td></tr>
+      <tr><td>RecurrenceType</td><td>enum（Daily / Weekly / Monthly）</td><td>繰り返しの種類。</td></tr>
+      <tr><td>DaysOfWeek</td><td>string（CSV形式の曜日番号）</td><td>Weekly時のみ使用。</td></tr>
+      <tr><td>DayOfMonth</td><td>int?</td><td>Monthly時のみ使用（1〜31）。</td></tr>
+      <tr><td>StartDate</td><td>DateOnly（必須）</td><td>繰り返しの開始日。</td></tr>
+      <tr><td>EndDate</td><td>DateOnly（必須）</td><td>繰り返しの終了日。</td></tr>
+      <tr><td>CreatedAt</td><td>DateTime</td><td>作成日時（UTC）。</td></tr>
+    </table>
+
+    <p style="font-size:12.5px;color:#5a6b60;">
+      関連: Task→Category（多対1、null可）、Task→RecurringTask（多対1、null可、カスケード削除）、
+      Category→Task（1対多）、RecurringTask→Task（1対多、カスケード削除）。
+    </p>
+
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- タブ③: タスク統計                                             -->
+  <!-- ============================================================ -->
+  <section class="tab-panel" id="tab-stats">
+    <h2 class="feature-title">③ タスク統計<span class="status-badge status-confirmed">確認済み</span></h2>
+    <p class="feature-subtitle">タスクの件数・優先度・締め切り状況などを可視化する画面（/stats）</p>
+
+    <h3 class="block-title">1. 要件定義</h3>
+    <h4 class="sub-title">1-1. この機能の目的</h4>
+    <p>② タスク管理で登録されたタスクの状況を、ユーザーが俯瞰できるようにするための集計・可視化機能。</p>
+
+    <h4 class="sub-title">1-2. 集計内容</h4>
+    <ul class="plain-list">
+      <li>合計・完了・未完了の件数。</li>
+      <li>優先度別の内訳。</li>
+      <li>直近8週間（日曜始まり）の、週ごとの完了件数の推移。</li>
+      <li>締め切りの近さを5段階（超過 / 本日 / 3日以内 / 1週間以内 / それ以降）に分類した件数分布。期限未設定の未完了タスクは「それ以降」に計上する。</li>
+      <li>「超過」「本日」の2区分のみ、該当する具体的なタスク名の一覧も返す。</li>
+    </ul>
+
+    <h3 class="block-title">2. 画面仕様</h3>
+    <h4 class="sub-title">2-1. /stats（タスク統計）</h4>
+    <table class="spec-table">
+      <tr><th>項目</th><th>内容</th></tr>
+      <tr><td>数値タイル</td><td>合計・完了・未完了の件数を3つのタイルで表示。</td></tr>
+      <tr><td>優先度別内訳</td><td>横棒グラフで表示。</td></tr>
+      <tr><td>週ごと完了数</td><td>縦棒グラフで直近8週間分を表示。</td></tr>
+      <tr><td>締め切り状況</td><td>横棒グラフ＋「超過」「本日期限」タスクの具体名リスト。</td></tr>
+    </table>
+
+    <h3 class="block-title">3. API仕様</h3>
+    <table class="spec-table">
+      <tr><th>エンドポイント</th><th>説明</th></tr>
+      <tr><td><span class="method-badge method-GET">GET</span><code>/api/stats/summary</code></td><td>タスク統計一式（<code>StatsController</code>）を1回で返す。</td></tr>
+    </table>
+    <p style="font-size:12.5px;color:#5a6b60;">共通の挙動: 未ログイン時は401。</p>
+
+    <h3 class="block-title">4. DB項目</h3>
+    <p style="font-size:12.5px;color:#5a6b60;">
+      この機能専用のテーブルは持たない。「② タスク管理」の <code>Task</code> テーブルを全件メモリに読み込み、
+      LINQで集計している（DB側の集計関数は使っていない。数百件規模のデータ量を想定した設計）。
+    </p>
+
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- タブ④: プロフィール                                           -->
+  <!-- ============================================================ -->
+  <section class="tab-panel" id="tab-profile">
+    <h2 class="feature-title">④ プロフィール（スキルシート）<span class="status-badge status-confirmed">確認済み</span></h2>
+    <p class="feature-subtitle">旧Excelスキルシートに相当する情報のWeb管理 / 表示⇔編集モード / 管理者による他ユーザー閲覧 / Excel出力</p>
+
+    <h3 class="block-title">1. 要件定義</h3>
+
+    <h4 class="sub-title">1-1. この機能の目的</h4>
+    <ul class="plain-list">
+      <li>旧来Excelで個別管理していた「スキルシート」に相当する情報を、Web上で登録・編集できるようにする。</li>
+      <li>1人のユーザーにつきプロフィールは1件（<code>Profile.UserId</code>がPrimary KeyかつUsersへの外部キー。User:Profile = 1:1）。</li>
+    </ul>
+
+    <h4 class="sub-title">1-2. タブ構成（/profile画面内、6タブ）</h4>
+    <ol class="plain-list">
+      <li>基本情報</li>
+      <li>自己PR・希望</li>
+      <li>スキル</li>
+      <li>資格</li>
+      <li>学歴・職歴（学歴表・職歴表の2つの独立した表）</li>
+      <li>経験（旧称「作業経歴」）</li>
+    </ol>
+
+    <h4 class="sub-title">1-3. 表示モード⇔編集モードの考え方</h4>
+    <ul class="plain-list">
+      <li>通常は読み取り専用の「表示モード」。「編集する」ボタンを押すと「編集モード」に切り替わり、「保存する」「キャンセル」ボタンが現れる。</li>
+      <li>各入力項目は表示用の要素と入力用の要素を両方持ち、モード切り替えでどちらを表示するかを<code>hidden</code>属性で切り替える実装。</li>
+    </ul>
+
+    <h4 class="sub-title">1-4. データの更新方式</h4>
+    <p>
+      スキル・資格・学歴・職歴・経験（作業経歴）のような「件数が可変な項目」は、個別の追加/削除APIを持たない。
+      保存時は<strong>全件まとめて上書き</strong>する方式（サーバー側で一度既存データを全削除してから、送られてきた内容で作り直す）。
+    </p>
+
+    <h4 class="sub-title">1-5. スキルの扱い（カテゴリ・マスタ・レベル）</h4>
+    <ul class="plain-list">
+      <li>スキル1件は「カテゴリ」「スキル名」「レベル」の3項目を持つ。</li>
+      <li>カテゴリ内には、あらかじめ用意された固定マスタ項目（チェックボックスで選ぶ）と、自由入力での追加の、両方を置ける。DB上はどちらも同じ<code>ProfileSkill</code>レコードとして保存され、固定／自由の区別は持たない。</li>
+      <li>レベルはA〜Dの4段階（「⑥案件管理・マッチング」のスキルマッチング度算出と同じ考え方・同じ順序。A=最高評価、D=最低評価）。</li>
+    </ul>
+
+    <h4 class="sub-title">1-6. 年齢の扱い</h4>
+    <p>生年月日（<code>BirthDate</code>）から都度サーバー側で計算して表示する。年齢そのものはDBに保存しない。</p>
+
+    <h4 class="sub-title">1-7. 管理者による他ユーザー閲覧</h4>
+    <p>
+      管理者は、他のユーザーのプロフィールを読み取り専用で閲覧できる（<code>/profile?userId=…</code>、
+      管理画面「④ メンバー管理」のユーザー名クリックから遷移）。編集は一切できない（編集ボタン自体が表示されず、
+      サーバー側にも他人を更新するAPIが存在しない）。具体的なAPI仕様は「⑤ メンバー管理」タブを参照。
+    </p>
+
+    <h4 class="sub-title">1-8. Excel出力の方針</h4>
+    <ul class="plain-list">
+      <li>自分のプロフィール（管理者の場合は他ユーザーのプロフィールも）を、案件提案先企業に送るための<code>.xlsx</code>ファイルとしてダウンロードできる。</li>
+      <li>自己PR・希望タブのうち「本人希望記入欄」5項目（勤務形態・通勤時間・業務内容・使用環境・自由記述）は、自社の案件マッチング検討用の参考情報であるため<strong>出力から除外</strong>する。</li>
+      <li>それ以外の項目（自己PR・趣味特技・婚姻・扶養家族数・帰省先 等）は、旧来のExcelスキルシートを踏襲してすべて出力する。</li>
+      <li>「スキルシート」シート（基本情報〜学歴・職歴）と「経験（作業経歴）」シート（列数が多いため分離）の2枚構成。</li>
+      <li>印刷設定: A4縦、印刷範囲1ページ幅（PDF化しても崩れないようにするための設定。PDF変換自体はアプリの対象外で、ユーザーが各自Excelから変換する運用）。</li>
+    </ul>
+
+    <h3 class="block-title">2. 画面仕様</h3>
+
+    <h4 class="sub-title">2-1. /profile画面の全体構成</h4>
+    <table class="spec-table">
+      <tr><th>項目</th><th>内容</th></tr>
+      <tr><td>ヘッダー</td><td>「プロフィール」見出し、最終更新日時、「Excel出力」ボタン、「編集する」/「保存する」/「キャンセル」ボタン（保存・キャンセルは編集モード時のみ表示）</td></tr>
+      <tr><td>タブ切替</td><td>基本情報／自己PR・希望／スキル／資格／学歴・職歴／経験の6ボタン。クリックで表示するセクションを切り替える。</td></tr>
+      <tr><td>メッセージ領域</td><td>保存完了・エラー時のメッセージ表示欄（通常は<code>hidden</code>）。</td></tr>
+    </table>
+
+    <h4 class="sub-title">2-2. 基本情報タブ</h4>
+    <table class="spec-table">
+      <tr><th>項目</th><th>入力形式</th></tr>
+      <tr><td>フリガナ・氏名</td><td>テキスト（各最大50文字）</td></tr>
+      <tr><td>メールアドレス</td><td>メール形式（最大200文字）</td></tr>
+      <tr><td>性別</td><td>テキスト（自由記述、最大20文字）</td></tr>
+      <tr><td>生年月日</td><td>日付</td></tr>
+      <tr><td>現住所</td><td>テキスト（最大200文字）</td></tr>
+      <tr><td>最寄駅／最寄駅までの時間</td><td>テキスト（最大50文字）／数値（分）</td></tr>
+      <tr><td>帰省先</td><td>テキスト（最大200文字）</td></tr>
+      <tr><td>最終学歴</td><td>テキスト（最大100文字）</td></tr>
+      <tr><td>婚姻</td><td>テキスト（最大50文字）</td></tr>
+      <tr><td>扶養家族数</td><td>数値</td></tr>
+      <tr><td>運転免許</td><td>選択式（未選択／あり／なし）</td></tr>
+      <tr><td>車の所持・通勤利用</td><td>選択式（未選択／なし／所持・通勤利用可／所持・通勤利用不可）</td></tr>
+    </table>
+
+    <h4 class="sub-title">2-3. 自己PR・希望タブ</h4>
+    <table class="spec-table">
+      <tr><th>項目</th><th>入力形式</th></tr>
+      <tr><td>自己PR／趣味・特技</td><td>複数行テキスト（各最大1000文字）</td></tr>
+      <tr><td>本人希望（勤務形態／通勤時間／業務内容／使用環境／自由記述）</td><td>複数行テキスト（各最大1000文字、計5項目）</td></tr>
+    </table>
+
+    <h4 class="sub-title">2-4. スキルタブ</h4>
+    <p>カテゴリごとの区画を持ち、各区画に「固定マスタ候補（チェックボックス＋レベル選択A〜D）」と「自由入力の追加行（スキル名テキスト＋レベル選択）」を配置。「＋その他を追加」ボタンで自由入力行を増やせる。</p>
+
+    <h4 class="sub-title">2-5. 資格タブ</h4>
+    <p>表形式（取得年月・資格名）。編集モード時のみ行の追加・削除ボタンを表示。</p>
+
+    <h4 class="sub-title">2-6. 学歴・職歴タブ</h4>
+    <p>学歴表（年月・学校名・学部学科・区分＝入学/卒業/中退）と職歴表（年月・会社名・区分＝入社/退社）の、2つの独立した表で構成。</p>
+
+    <h4 class="sub-title">2-7. 経験（作業経歴）タブ</h4>
+    <p>表形式（期間（自〜至）・工程・役割・ハードウェア/OS/DB・使用言語・ツール等）。</p>
+
+    <h3 class="block-title">3. API仕様（<code>ProfileController</code>, ベースパス <code>/api/profile</code>）</h3>
+    <table class="spec-table">
+      <tr><th>エンドポイント</th><th>説明</th><th>備考</th></tr>
+      <tr>
+        <td><span class="method-badge method-GET">GET</span><code>/api/profile</code></td>
+        <td>自分のプロフィール取得</td>
+        <td>未登録でも空のプロフィールを返す（DB保存はしない）。401: 未ログイン</td>
+      </tr>
+      <tr>
+        <td><span class="method-badge method-PUT">PUT</span><code>/api/profile</code></td>
+        <td>自分のプロフィール更新（全件上書き）</td>
+        <td>可変件数項目は全削除→作り直し。401: 未ログイン／400: 各項目の文字数超過等バリデーション失敗</td>
+      </tr>
+      <tr>
+        <td><span class="method-badge method-GET">GET</span><code>/api/profile/export/excel</code></td>
+        <td>自分のプロフィールをExcel(.xlsx)でダウンロード</td>
+        <td>ファイル名は「スキルシート_氏名.xlsx」（氏名未登録時は「スキルシート_profile.xlsx」）。401: 未ログイン</td>
+      </tr>
+    </table>
+    <p style="font-size:12.5px;color:#5a6b60;">
+      ※ 管理者による他ユーザーのプロフィール閲覧・Excel出力API（<code>/api/admin/users/{userId}/profile</code> 等）は「⑤ メンバー管理」タブを参照。
+    </p>
+
+    <h3 class="block-title">4. DB項目</h3>
+    <p style="font-size:12.5px;color:#5a6b60;">※ 型名末尾の「?」は「未入力（null）も許される項目」という意味（C#のnull許容型の記法）。付いていないものは必須項目。</p>
+
+    <h4 class="sub-title">4-1. Profile（1ユーザー1件）</h4>
+    <table class="spec-table">
+      <tr><th>カラム名</th><th>型</th><th>説明</th></tr>
+      <tr><td>UserId</td><td>int（主キー兼外部キー→Users）</td><td></td></tr>
+      <tr><td>FuriganaName / FullName</td><td>string?（各50文字）</td><td>フリガナ・氏名</td></tr>
+      <tr><td>Email</td><td>string?（200文字）</td><td></td></tr>
+      <tr><td>Gender</td><td>string?（20文字）</td><td>自由記述</td></tr>
+      <tr><td>BirthDate</td><td>DateOnly?</td><td>生年月日</td></tr>
+      <tr><td>Address</td><td>string?（200文字）</td><td>現住所</td></tr>
+      <tr><td>NearestStation</td><td>string?（50文字）</td><td>最寄駅</td></tr>
+      <tr><td>MinutesFromNearestStation</td><td>int?</td><td>最寄駅までの時間（分）</td></tr>
+      <tr><td>Hometown</td><td>string?（200文字）</td><td>帰省先</td></tr>
+      <tr><td>Education</td><td>string?（100文字）</td><td>最終学歴</td></tr>
+      <tr><td>MaritalStatus</td><td>string?（50文字）</td><td>婚姻</td></tr>
+      <tr><td>DependentsCount</td><td>int?</td><td>扶養家族数</td></tr>
+      <tr><td>HasDrivingLicense</td><td>bool?</td><td>運転免許</td></tr>
+      <tr><td>CarOwnershipStatus</td><td>string?（30文字）</td><td>車の所持・通勤利用状況</td></tr>
+      <tr><td>SelfPr</td><td>string?（1000文字）</td><td>自己PR</td></tr>
+      <tr><td>HobbiesAndSkills</td><td>string?（1000文字）</td><td>趣味・特技</td></tr>
+      <tr><td>DesiredWorkStyle / DesiredCommuteTime / DesiredWorkContent / DesiredEnvironment / RequestFreeText</td><td>string?（各1000文字）</td><td>本人希望5項目</td></tr>
+      <tr><td>UpdatedAt</td><td>DateTime</td><td>最終更新日時</td></tr>
+    </table>
+
+    <h4 class="sub-title">4-2. ProfileSkill（スキル、可変件数）</h4>
+    <table class="spec-table">
+      <tr><th>カラム名</th><th>型</th><th>説明</th></tr>
+      <tr><td>Id</td><td>int（主キー）</td><td></td></tr>
+      <tr><td>ProfileId</td><td>int（外部キー→Profiles）</td><td></td></tr>
+      <tr><td>Category</td><td>string（必須、30文字）</td><td>スキルのカテゴリ</td></tr>
+      <tr><td>Name</td><td>string（必須、50文字）</td><td>スキル名</td></tr>
+      <tr><td>Level</td><td>string（20文字）</td><td>習熟レベル（A〜D）</td></tr>
+    </table>
+
+    <h4 class="sub-title">4-3. ProfileCertification（資格、可変件数）</h4>
+    <table class="spec-table">
+      <tr><th>カラム名</th><th>型</th><th>説明</th></tr>
+      <tr><td>Id</td><td>int（主キー）</td><td></td></tr>
+      <tr><td>ProfileId</td><td>int（外部キー→Profiles）</td><td></td></tr>
+      <tr><td>AcquiredDate</td><td>DateOnly?</td><td>取得年月</td></tr>
+      <tr><td>Name</td><td>string（必須、100文字）</td><td>資格名</td></tr>
+    </table>
+
+    <h4 class="sub-title">4-4. ProfileEducation（学歴、可変件数）</h4>
+    <table class="spec-table">
+      <tr><th>カラム名</th><th>型</th><th>説明</th></tr>
+      <tr><td>Id</td><td>int（主キー）</td><td></td></tr>
+      <tr><td>ProfileId</td><td>int（外部キー→Profiles）</td><td></td></tr>
+      <tr><td>OccurredOn</td><td>DateOnly?</td><td>年月（日は使わない粒度）</td></tr>
+      <tr><td>SchoolName</td><td>string（必須、100文字）</td><td>学校名</td></tr>
+      <tr><td>Department</td><td>string?（100文字）</td><td>学部学科</td></tr>
+      <tr><td>EventType</td><td>string（必須、20文字）</td><td>入学／卒業／中退</td></tr>
+    </table>
+
+    <h4 class="sub-title">4-5. ProfileEmployment（職歴、可変件数）</h4>
+    <table class="spec-table">
+      <tr><th>カラム名</th><th>型</th><th>説明</th></tr>
+      <tr><td>Id</td><td>int（主キー）</td><td></td></tr>
+      <tr><td>ProfileId</td><td>int（外部キー→Profiles）</td><td></td></tr>
+      <tr><td>OccurredOn</td><td>DateOnly?</td><td>年月</td></tr>
+      <tr><td>CompanyName</td><td>string（必須、100文字）</td><td>会社名</td></tr>
+      <tr><td>EventType</td><td>string（必須、20文字）</td><td>入社／退社</td></tr>
+    </table>
+
+    <h4 class="sub-title">4-6. ProfileWorkHistory（経験＝作業経歴、可変件数）</h4>
+    <table class="spec-table">
+      <tr><th>カラム名</th><th>型</th><th>説明</th></tr>
+      <tr><td>Id</td><td>int（主キー）</td><td></td></tr>
+      <tr><td>ProfileId</td><td>int（外部キー→Profiles）</td><td></td></tr>
+      <tr><td>PeriodFrom / PeriodTo</td><td>DateOnly?（各）</td><td>期間（自〜至）</td></tr>
+      <tr><td>Process</td><td>string?（100文字）</td><td>工程</td></tr>
+      <tr><td>Role</td><td>string?（100文字）</td><td>役割</td></tr>
+      <tr><td>HardwareOsDb</td><td>string?（200文字）</td><td>ハードウェア/OS/DB</td></tr>
+      <tr><td>LanguagesAndTools</td><td>string?（200文字）</td><td>使用言語・ツール</td></tr>
+    </table>
+
+    <p style="font-size:12.5px;color:#5a6b60;">
+      いずれも<code>Profile</code>への多対1の関連で、Profile削除（＝ユーザー削除）時にすべてカスケード削除される。
+    </p>
+
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- タブ⑤: メンバー管理                                           -->
+  <!-- ============================================================ -->
+  <section class="tab-panel" id="tab-admin">
+    <h2 class="feature-title">⑤ メンバー管理<span class="status-badge status-confirmed">確認済み</span></h2>
+    <p class="feature-subtitle">管理者による、全ユーザー一覧・権限の昇格/降格・他ユーザーのプロフィール閲覧（管理者専用機能）</p>
+
+    <h3 class="block-title">1. 要件定義</h3>
+
+    <h4 class="sub-title">1-1. この機能の目的</h4>
+    <ul class="plain-list">
+      <li>「①ユーザー認証」で定義した権限（Admin / Member）の運用を、管理者自身が画面から行えるようにする機能。</li>
+      <li>全ユーザーの一覧表示、権限の昇格・降格、他ユーザーのプロフィール閲覧（スキルシート確認）を管理者専用で提供する。</li>
+    </ul>
+
+    <h4 class="sub-title">1-2. アクセス制限</h4>
+    <p>
+      この機能に属するすべての画面・APIは、管理者（<code>Admin</code>）のみ利用できる。
+      一般メンバー（<code>Member</code>）がアクセスした場合は、未ログイン時は401、ログイン済みだが権限不足の場合は403を返す。
+    </p>
+
+    <h4 class="sub-title">1-3. 固定の初期管理者（<code>master_admin</code>）の保護</h4>
+    <p>
+      「①ユーザー認証」で説明した固定の初期管理者アカウントは、この機能からも
+      <strong>降格できない</strong>（APIが403を返す）。共有の1つのオンライン環境で、
+      誤って管理者が0人になってしまう事態を防ぐための制約。
+    </p>
+
+    <h3 class="block-title">2. 画面仕様</h3>
+
+    <h4 class="sub-title">2-1. /admin/users（メンバー一覧・昇格/降格）</h4>
+    <table class="spec-table">
+      <tr><th>項目</th><th>内容</th></tr>
+      <tr><td>表示内容</td><td>全ユーザーの一覧（ID・ユーザー名・ロール）を表形式で表示。</td></tr>
+      <tr><td>操作</td><td>各ユーザー行に「管理者にする」「メンバーに戻す」ボタン。押すと即座にAPIを呼び、一覧を再表示する。</td></tr>
+      <tr><td>ユーザー名クリック</td><td>そのユーザーのプロフィール閲覧画面（<code>/profile?userId=…</code>、読み取り専用）へ遷移する。</td></tr>
+      <tr><td>エラー時</td><td>管理者以外がアクセスした場合など、画面内にエラーメッセージを表示する。</td></tr>
+      <tr><td>制限</td><td>固定の初期管理者（<code>master_admin</code>）に対する「メンバーに戻す」操作は、APIが403を返し失敗する（画面上もエラー表示）。</td></tr>
+    </table>
+
+    <h3 class="block-title">3. API仕様（<code>AdminController</code>, ベースパス <code>/api/admin</code>）</h3>
+    <table class="spec-table">
+      <tr><th>エンドポイント</th><th>説明</th><th>備考</th></tr>
+      <tr>
+        <td><span class="method-badge method-GET">GET</span><code>/api/admin/users</code></td>
+        <td>全ユーザー一覧取得</td>
+        <td>200: <code>[{ id, username, role, createdAt }, …]</code>／401／403</td>
+      </tr>
+      <tr>
+        <td><span class="method-badge method-POST">POST</span><code>/api/admin/users/{userId}/promote</code></td>
+        <td>指定ユーザーを管理者に昇格</td>
+        <td>200: 更新後のユーザー情報／401／403／404</td>
+      </tr>
+      <tr>
+        <td><span class="method-badge method-POST">POST</span><code>/api/admin/users/{userId}/demote</code></td>
+        <td>指定ユーザーを一般メンバーに降格</td>
+        <td>200: 更新後のユーザー情報／401／403（対象が<code>master_admin</code>の場合も含む）／404</td>
+      </tr>
+      <tr>
+        <td><span class="method-badge method-GET">GET</span><code>/api/admin/users/{userId}/profile</code></td>
+        <td>指定ユーザーのプロフィールを読み取り専用で取得</td>
+        <td>「④ プロフィール」の<code>ProfileController.ToResponse</code>と同じ変換処理を共有。更新用APIは存在しない（他人の編集は不可）。未登録ユーザーの場合は空のプロフィールを返す。</td>
+      </tr>
+      <tr>
+        <td><span class="method-badge method-GET">GET</span><code>/api/admin/users/{userId}/profile/export/excel</code></td>
+        <td>指定ユーザーのプロフィールをExcel(.xlsx)で出力</td>
+        <td>「④ プロフィール」の自分用Excel出力と同じ変換処理・同じ出力方針（本人希望5項目を除外）を使う。対象ユーザーが異なるだけ。</td>
+      </tr>
+    </table>
+
+    <h3 class="block-title">4. DB項目</h3>
+    <p style="font-size:12.5px;color:#5a6b60;">
+      この機能専用のテーブルは持たない。「① ユーザー認証」の <code>Users</code> テーブル（<code>Role</code>列）を
+      直接更新する。プロフィール閲覧は「④ プロフィール」の各テーブルをそのまま参照する。
+    </p>
+
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- タブ⑥: 案件管理・マッチング                                     -->
+  <!-- ============================================================ -->
+  <section class="tab-panel" id="tab-project">
+    <h2 class="feature-title">⑥ 案件管理・マッチング<span class="status-badge status-confirmed">確認済み</span></h2>
+    <p class="feature-subtitle">案件（プロジェクト）登録・必要スキル設定・社員アサイン・スキルマッチング度算出（管理者専用機能）</p>
+
+    <h3 class="block-title">1. 要件定義</h3>
+
+    <h4 class="sub-title">1-1. この機能の目的</h4>
+    <ul class="plain-list">
+      <li>案件（プロジェクト）情報の登録・編集を行い、案件ごとに必要なスキルを設定する。</li>
+      <li>「④ プロフィール」で登録された社員の保有スキルと突き合わせ、どの社員がどれくらいその案件に向いているか（マッチング度）を算出する。</li>
+      <li>案件への社員のアサイン（稼働割当）を記録する。</li>
+    </ul>
+
+    <h4 class="sub-title">1-2. アクセス制限</h4>
+    <p>
+      閲覧・登録・編集・削除・アサイン・マッチング度算出のすべてが<strong>管理者限定</strong>。
+      一般メンバーには一切開放しない（「⑦ 備品管理」は一般メンバーにも閲覧を開放しているが、この機能は異なる方針）。
+    </p>
+
+    <h4 class="sub-title">1-3. 必要スキルの設定</h4>
+    <ul class="plain-list">
+      <li>1案件につき複数件の必要スキル（スキル名＋必要習熟レベルA〜D、またはレベル不問）を持てる。「④ プロフィール」の保有スキルと同じ形式。</li>
+      <li>編集時は個別の追加・削除APIを持たず、送信された内容で全件まるごと入れ替える（必要スキルを指定しなければ変更なし、空リストを送れば全削除）。</li>
+    </ul>
+
+    <h4 class="sub-title">1-4. 社員アサイン</h4>
+    <ul class="plain-list">
+      <li>案件とユーザーの多対多の中間データ（アサイン）。同一メンバーが同一案件に複数回アサインされることも許可する（稼働期間をずらして複数回参加するケースを想定、一意制約なし）。</li>
+      <li>アサインごとに稼働開始日・終了予定日を持てる（案件全体の期間とは別に管理）。</li>
+      <li>アサイン先ユーザー自体を後から変更するAPIはない。変更したい場合は、いったん削除して登録し直す。</li>
+    </ul>
+
+    <h4 class="sub-title">1-5. スキルマッチング度算出アルゴリズム</h4>
+    <ul class="plain-list">
+      <li><strong>レベル対応表（点数化）</strong>: A＝4点、B＝3点、C＝2点、D＝1点（Aが最高評価）。null・空文字・未知の値は0点として扱う。</li>
+      <li><strong>1スキルごとの達成度</strong>: <code>保有レベルの点数 ÷ 必要レベルの点数</code>。ただし上限1.0（必要以上のレベルを持っていても加点はしない）。</li>
+      <li><strong>必要スキルを保有していない場合</strong>: 達成度0（0%）。</li>
+      <li><strong>必要レベルが「レベル不問」の場合</strong>: そのスキルを保有していれば1.0（100%）、持っていなければ0.0。</li>
+      <li><strong>スキル名の照合</strong>: 大文字小文字の違いは区別しない（全角半角の表記ゆれは非対応）。</li>
+      <li><strong>案件全体のマッチング度</strong>: 各必要スキルの達成度の<strong>単純平均</strong>（スキルごとの重要度による重み付けはしない）を百分率に変換し、四捨五入して整数で返す。</li>
+      <li><strong>必要スキルが0件の案件</strong>: 常に100%として扱う（「誰にでも対応できる案件」とみなす）。</li>
+      <li>案件に不要な（必要スキルに含まれない）保有スキルは、マッチング度の計算に一切影響しない。</li>
+      <li>プロフィール未登録のユーザーも「保有スキル0件」として計算対象に含める（マッチング一覧から漏れないようにするため）。</li>
+    </ul>
+
+    <h3 class="block-title">2. 画面仕様</h3>
+
+    <h4 class="sub-title">2-1. /projects（案件管理画面、管理者専用）</h4>
+    <table class="spec-table">
+      <tr><th>項目</th><th>内容</th></tr>
+      <tr><td>アクセス制限</td><td>ログイン中ユーザーが管理者でなければ、画面側の判定で <code>/tasks</code> へ自動的に戻される。</td></tr>
+      <tr><td>新規登録フォーム</td><td>案件名（必須）、クライアント名、開始日・終了予定日、進行状況（募集中／進行中／終了、デフォルト「募集中」）、概要、必要スキル行（スキル名＋レベル選択［レベル不問／A／B／C／D］、行の追加・削除可）</td></tr>
+      <tr><td>案件一覧</td><td>1件ごとに表示モード（案件名・ステータスバッジ・クライアント名・期間・概要・必要スキルバッジ）と編集モードを持つ（編集モードは通常<code>hidden</code>）。</td></tr>
+      <tr><td>マッチング度一覧</td><td>「マッチング度を見る」トグルボタン。全案件分を事前に読み込むと重くなるため、ボタンを押した時に初めてAPIを呼び出す方式。社員名とマッチング度（%）を一覧表示する。</td></tr>
+      <tr><td>アサイン機能</td><td>アサイン済みメンバー一覧（メンバー名・稼働期間・解除ボタン）と、新規アサイン用フォーム（メンバー選択・開始日・終了予定日・アサインボタン）を持つ。</td></tr>
+      <tr><td>操作</td><td>各案件に編集・削除ボタンを配置。</td></tr>
+    </table>
+
+    <h3 class="block-title">3. API仕様（<code>ProjectController</code>, ベースパス <code>/api/projects</code>）</h3>
+    <table class="spec-table">
+      <tr><th>エンドポイント</th><th>説明</th><th>備考</th></tr>
+      <tr><td><span class="method-badge method-POST">POST</span><code>/api/projects</code></td><td>案件新規登録</td><td>201</td></tr>
+      <tr><td><span class="method-badge method-GET">GET</span><code>/api/projects</code></td><td>案件一覧取得</td><td>ID降順</td></tr>
+      <tr><td><span class="method-badge method-GET">GET</span><code>/api/projects/{projectId}</code></td><td>案件詳細取得</td><td>404: 存在しない案件</td></tr>
+      <tr><td><span class="method-badge method-PUT">PATCH</span><code>/api/projects/{projectId}</code></td><td>案件の部分更新</td><td>必要スキルを含めて送った場合のみ全入れ替え。404</td></tr>
+      <tr><td><span class="method-badge method-DELETE">DELETE</span><code>/api/projects/{projectId}</code></td><td>案件削除</td><td>204。必要スキル・アサインも連動して削除される（カスケード削除）。</td></tr>
+      <tr><td><span class="method-badge method-POST">POST</span><code>/api/projects/{projectId}/assignments</code></td><td>メンバーをアサイン</td><td>201、案件全体の最新情報を返す。対象ユーザーが存在しなければ404</td></tr>
+      <tr><td><span class="method-badge method-PUT">PATCH</span><code>/api/projects/{projectId}/assignments/{assignmentId}</code></td><td>アサインの稼働期間を編集</td><td>開始日・終了予定日のみ変更可。アサイン先ユーザーは変更不可。404</td></tr>
+      <tr><td><span class="method-badge method-DELETE">DELETE</span><code>/api/projects/{projectId}/assignments/{assignmentId}</code></td><td>アサイン解除</td><td>204</td></tr>
+      <tr><td><span class="method-badge method-GET">GET</span><code>/api/projects/{projectId}/matches</code></td><td>社員ごとのマッチング度一覧取得</td><td>全ユーザー（プロフィール未登録含む）を対象に算出し、マッチング度降順で返す。404: 案件不在</td></tr>
+    </table>
+    <p style="font-size:12.5px;color:#5a6b60;">共通の挙動: 未ログイン時は401。管理者以外は403。</p>
+
+    <h3 class="block-title">4. DB項目</h3>
+    <p style="font-size:12.5px;color:#5a6b60;">※ 型名末尾の「?」は「未入力（null）も許される項目」という意味（C#のnull許容型の記法）。付いていないものは必須項目。</p>
+
+    <h4 class="sub-title">4-1. Project（案件本体）</h4>
+    <table class="spec-table">
+      <tr><th>カラム名</th><th>型</th><th>説明</th></tr>
+      <tr><td>Id</td><td>int（主キー）</td><td></td></tr>
+      <tr><td>Name</td><td>string（必須、100文字）</td><td>案件名</td></tr>
+      <tr><td>ClientName</td><td>string?（100文字）</td><td>クライアント名</td></tr>
+      <tr><td>Description</td><td>string?（1000文字）</td><td>概要・業務内容</td></tr>
+      <tr><td>StartDate / EndDate</td><td>DateOnly?（各）</td><td>開始日・終了予定日</td></tr>
+      <tr><td>Status</td><td>enum（募集中／進行中／終了、デフォルト募集中）</td><td>進行状況</td></tr>
+      <tr><td>CreatedAt / UpdatedAt</td><td>DateTime（各）</td><td>登録・最終更新日時（UTC）</td></tr>
+    </table>
+
+    <h4 class="sub-title">4-2. ProjectRequiredSkill（必要スキル、可変件数）</h4>
+    <table class="spec-table">
+      <tr><th>カラム名</th><th>型</th><th>説明</th></tr>
+      <tr><td>Id</td><td>int（主キー）</td><td></td></tr>
+      <tr><td>ProjectId</td><td>int（外部キー→Projects）</td><td></td></tr>
+      <tr><td>Name</td><td>string（必須、50文字）</td><td>スキル名（自由入力、文字列比較で突合）</td></tr>
+      <tr><td>RequiredLevel</td><td>string?（20文字）</td><td>必要レベル（A/B/C/D）。nullはレベル不問</td></tr>
+    </table>
+
+    <h4 class="sub-title">4-3. ProjectAssignment（アサイン、案件×ユーザーの中間テーブル）</h4>
+    <table class="spec-table">
+      <tr><th>カラム名</th><th>型</th><th>説明</th></tr>
+      <tr><td>Id</td><td>int（主キー）</td><td></td></tr>
+      <tr><td>ProjectId</td><td>int（外部キー→Projects）</td><td></td></tr>
+      <tr><td>UserId</td><td>int（外部キー→Users）</td><td>アサインされた社員</td></tr>
+      <tr><td>StartDate / EndDate</td><td>DateOnly?（各）</td><td>このアサインでの実際の稼働期間（案件全体の期間とは別管理）</td></tr>
+      <tr><td>CreatedAt</td><td>DateTime</td><td>登録日時（UTC）</td></tr>
+    </table>
+
+    <p style="font-size:12.5px;color:#5a6b60;">
+      関連: Project→ProjectRequiredSkill（1対多、カスケード削除）、Project→ProjectAssignment（1対多、カスケード削除）、
+      User→ProjectAssignment（1対多、ユーザー削除時にアサイン記録もカスケード削除）。
+      ProjectAssignmentには一意制約を設けていない（同一ユーザーの同一案件への複数回アサインを許可するため）。
+    </p>
+
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- タブ⑦: 備品管理                                               -->
+  <!-- ============================================================ -->
+  <section class="tab-panel" id="tab-equipment">
+    <h2 class="feature-title">⑦ 備品管理<span class="status-badge status-confirmed">確認済み</span></h2>
+    <p class="feature-subtitle">社内設備・個人貸与備品の登録・貸出・返却・状態管理（2026-12-17、もう一人の開発者 Koba-Asu が実装）</p>
+
+    <h3 class="block-title">1. 要件定義</h3>
+
+    <h4 class="sub-title">1-1. この機能の目的</h4>
+    <p>社内設備（冷蔵庫・電子レンジ等）と個人貸与備品（サブモニター・袖机・パソコン等）を一元管理する機能。</p>
+
+    <h4 class="sub-title">1-2. 備品の2区分（<code>IsRentable</code>で判定）</h4>
+    <table class="spec-table">
+      <tr><th>区分</th><th>内容</th></tr>
+      <tr><td>共用設備（<code>IsRentable = false</code>）</td><td>誰か1人が占有する概念を持たない。「借りる」「返却する」ボタン自体を画面に表示しない。</td></tr>
+      <tr><td>個人貸与備品（<code>IsRentable = true</code>）</td><td>「今借りている人」（<code>CurrentBorrowerId</code>）を1人だけ記録できる。誰も借りていなければnull。</td></tr>
+    </table>
+
+    <h4 class="sub-title">1-3. アクセス権限（3段階）</h4>
+    <table class="spec-table">
+      <tr><th>操作</th><th>権限</th></tr>
+      <tr><td>閲覧</td><td>ログイン中の全ユーザー（一般メンバーも可。他の管理者専用機能とは異なる方針）</td></tr>
+      <tr><td>追加・編集（名称／設置場所／区分／状態）・削除</td><td>管理者のみ</td></tr>
+      <tr><td>借りる／返却する</td><td>ログイン中のユーザー本人が、自分の分だけ操作できる</td></tr>
+    </table>
+
+    <h4 class="sub-title">1-4. 貸出・返却のルール</h4>
+    <ul class="plain-list">
+      <li>「借りる」操作は個人貸与備品のみ可能。共用設備を借りようとするとエラーになる。</li>
+      <li>すでに他の誰かが借りている個人貸与備品は、重ねて借りられない（二重貸出不可）。</li>
+      <li>借りると、自動的に状態（ステータス）が「使用中」に切り替わる。</li>
+      <li>「返却する」操作は、自分が借りているものだけ可能。自分以外が借りている備品を返却しようとするとエラーになる。</li>
+      <li>返却しても状態（ステータス）は自動では変わらない（意図した仕様。状態変更は管理者が手動で行う）。</li>
+      <li>貸出の履歴（誰がいつ借りて返したか）は一切記録しない。「現在の貸与者」のみを管理するシンプルな設計。</li>
+    </ul>
+
+    <h4 class="sub-title">1-5. 備品ステータス（5種類）</h4>
+    <table class="spec-table">
+      <tr><th>ステータス</th><th>内容</th></tr>
+      <tr><td>未使用（Unused）</td><td>まだ誰も使っていない状態。</td></tr>
+      <tr><td>使用中（InUse）</td><td>使用されている状態。個人貸与備品を借りると自動的にこの状態になる。</td></tr>
+      <tr><td>故障中（Broken）</td><td>管理者が手動で設定する。</td></tr>
+      <tr><td>修理中（UnderRepair）</td><td>管理者が手動で設定する。</td></tr>
+      <tr><td>廃棄予定（ScheduledForDisposal）</td><td>管理者が手動で設定する。</td></tr>
+    </table>
+    <ul class="plain-list">
+      <li>新規登録時のデフォルト: 共用設備は「使用中」、個人貸与備品は「未使用」（登録時点ではまだ誰も借りていないため）。</li>
+      <li>備品を「共用設備」に区分変更すると、借りている人がいれば強制的に貸与解除される（<code>CurrentBorrowerId</code>をnullに戻す。借りていた人への通知等はなし）。</li>
+    </ul>
+
+    <h3 class="block-title">2. 画面仕様</h3>
+
+    <h4 class="sub-title">2-1. /equipment（備品管理画面）</h4>
+    <table class="spec-table">
+      <tr><th>項目</th><th>内容</th></tr>
+      <tr><td>新規登録フォーム（管理者のみ表示）</td><td>備品名（必須）、設置場所（任意）、区分（ラジオボタンで「共用設備」／「個人貸与備品」のどちらか必須選択）</td></tr>
+      <tr><td>一覧の構成</td><td>「共用設備」「個人貸与備品」の2セクションに分けて表示。各セクションが空の場合は専用の案内メッセージを表示。</td></tr>
+      <tr><td>備品1件の表示</td><td>名称、状態バッジ（色分け）、設置場所、（個人貸与備品のみ）現在の貸与者名</td></tr>
+      <tr><td>操作ボタン</td><td>個人貸与備品で未貸与なら「借りる」ボタン、自分が借りていれば「返却する」ボタンを表示。管理者のみ、状態変更セレクト・編集・削除ボタンを表示。</td></tr>
+      <tr><td>編集モード</td><td>表示モードと編集モードを切り替える方式（タスク一覧と同じUIパターン）。</td></tr>
+    </table>
+
+    <h3 class="block-title">3. API仕様（<code>EquipmentController</code>, ベースパス <code>/api/equipment</code>）</h3>
+    <table class="spec-table">
+      <tr><th>エンドポイント</th><th>権限</th><th>説明</th><th>備考</th></tr>
+      <tr><td><span class="method-badge method-POST">POST</span><code>/api/equipment</code></td><td>管理者</td><td>新規登録</td><td>401/403</td></tr>
+      <tr><td><span class="method-badge method-GET">GET</span><code>/api/equipment</code></td><td>全ログインユーザー</td><td>一覧取得</td><td>401</td></tr>
+      <tr><td><span class="method-badge method-PUT">PATCH</span><code>/api/equipment/{equipmentId}</code></td><td>管理者</td><td>部分更新（名称／区分／設置場所／状態）</td><td>401/403/404</td></tr>
+      <tr><td><span class="method-badge method-DELETE">DELETE</span><code>/api/equipment/{equipmentId}</code></td><td>管理者</td><td>削除</td><td>401/403/404</td></tr>
+      <tr><td><span class="method-badge method-POST">POST</span><code>/api/equipment/{equipmentId}/borrow</code></td><td>本人</td><td>借りる</td><td>401/404／422: 共用設備・既に貸出中</td></tr>
+      <tr><td><span class="method-badge method-POST">POST</span><code>/api/equipment/{equipmentId}/return</code></td><td>本人</td><td>返却する</td><td>401/404／422: 自分が借りていない</td></tr>
+    </table>
+    <p style="font-size:12.5px;color:#5a6b60;">
+      レスポンス形（<code>EquipmentResponse</code>）: <code>id, name, isRentable, status, location, currentBorrowerId, currentBorrowerUsername, createdAt</code>
+    </p>
+
+    <h3 class="block-title">4. DB項目（<code>Equipment</code> テーブル）</h3>
+    <p style="font-size:12.5px;color:#5a6b60;">※ 型名末尾の「?」は「未入力（null）も許される項目」という意味（C#のnull許容型の記法）。付いていないものは必須項目。</p>
+    <table class="spec-table">
+      <tr><th>カラム名</th><th>型</th><th>説明</th></tr>
+      <tr><td>Id</td><td>int（主キー）</td><td></td></tr>
+      <tr><td>Name</td><td>string（必須、100文字）</td><td>備品名</td></tr>
+      <tr><td>IsRentable</td><td>bool</td><td>個人貸与の概念があるか（共用設備ならfalse）</td></tr>
+      <tr><td>Status</td><td>enum（デフォルトUnused）</td><td>状態（5種類のいずれか）</td></tr>
+      <tr><td>Location</td><td>string?（100文字）</td><td>設置場所</td></tr>
+      <tr><td>CurrentBorrowerId</td><td>int?（外部キー→Users）</td><td>現在の貸与者。ユーザー削除時はnullに戻る（<code>DeleteBehavior.SetNull</code>。備品自体は消えない）</td></tr>
+      <tr><td>CreatedAt</td><td>DateTime</td><td>登録日時（UTC）</td></tr>
+    </table>
+    <p style="font-size:12.5px;color:#5a6b60;">
+      ※ ユーザー削除時の挙動は「⑥ 案件管理・マッチング」の<code>ProjectAssignment</code>（カスケード削除＝記録自体が消える）とは異なり、
+      こちらは<code>SetNull</code>（備品の記録は残り、貸与者情報だけが消える）。
+    </p>
+
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- タブ⑧: Wiki                                                  -->
+  <!-- ============================================================ -->
+  <section class="tab-panel" id="tab-wiki">
+    <h2 class="feature-title">⑧ Wiki<span class="status-badge status-confirmed">確認済み</span></h2>
+    <p class="feature-subtitle">社内資料へのリンク集 / 検索 / ピン留め（2026-12-21、もう一人の開発者 Koba-Asu が実装）</p>
+
+    <div class="note-box">
+      この機能は<strong>Controller・Model・DB一切なし</strong>の、静的HTML＋クライアントサイドJSのみで構成されている
+      （「③ タスク統計」が専用テーブルを持たなかったのと似ているが、こちらはAPIも持たない）。
+    </div>
+
+    <h3 class="block-title">1. 要件定義</h3>
+
+    <h4 class="sub-title">1-1. この機能の目的</h4>
+    <p>
+      社内SharePointサイトに保管されている各種書類・資料へのリンク集。SharePoint側が社内認証必須のため
+      アプリから内容を自動取得できず、資料構成（見出し階層＋ファイル名＋リンクURL）を静的にページへ書き出したもの。
+    </p>
+
+    <h4 class="sub-title">1-2. アクセス権限</h4>
+    <p>閲覧はログイン中の全ユーザーが可能。編集権限という概念自体がない（中身を変えるには開発者がコードを直接書き換える必要がある）。</p>
+
+    <h4 class="sub-title">1-3. ページの構成</h4>
+    <p>大見出し→中見出し→ファイルリンクの階層構造。見出し自体がリンクになっている項目と、リンクを持たないグループ見出しの2種類がある。</p>
+
+    <h4 class="sub-title">1-4. 検索機能</h4>
+    <p>キーワードをスペース区切りでOR検索。ファイルリンクと「見出し自体がリンクの項目」のみが絞り込み対象で、グループ見出しは常に表示される（階層の道しるべとして残す設計）。</p>
+
+    <h4 class="sub-title">1-5. ピン留め機能のルール</h4>
+    <ul class="plain-list">
+      <li>「よく見るリンク」を記憶する機能。保存先はサーバーDBではなく<strong>ブラウザのlocalStorage</strong>（端末・ブラウザごとに個別）。</li>
+      <li>ユーザーアカウントに紐づく機能ではないため、他の端末・他のブラウザに切り替えるとピン留めは引き継がれない。</li>
+      <li>各リンクの横に☆/★ボタンが表示され、ピン留め済みリンクはページ上部に集約表示される（0件なら非表示）。</li>
+    </ul>
+
+    <h3 class="block-title">2. 画面仕様</h3>
+    <h4 class="sub-title">2-1. /wiki画面の構成</h4>
+    <table class="spec-table">
+      <tr><th>項目</th><th>内容</th></tr>
+      <tr><td>検索ボックス</td><td>スペース区切りOR検索＋ヒット件数表示</td></tr>
+      <tr><td>ピン留めセクション</td><td>「よく見るリンク」として上部に集約表示（0件時は非表示）</td></tr>
+      <tr><td>本体</td><td>大見出し・中見出し・リンク一覧（静的）</td></tr>
+    </table>
+    <p>ページ作成・編集用のフォームやAPIは存在しない（中身を変える唯一の方法はコード自体の編集）。</p>
+
+    <h3 class="block-title">3. API仕様</h3>
+    <p>該当なし。表示・検索・ピン留めはすべてブラウザ内のJavaScriptのみで完結する。</p>
+
+    <h3 class="block-title">4. DB項目</h3>
+    <p>該当なし。ピン留め情報はブラウザのlocalStorageに保存される。</p>
+
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- タブ⑨: 全体構成・DB全体像                                     -->
+  <!-- ============================================================ -->
+  <section class="tab-panel" id="tab-overview">
+    <h2 class="feature-title">⑨ 全体構成・DB全体像<span class="status-badge status-confirmed">確認済み</span></h2>
+    <p class="feature-subtitle">①〜⑧の個別機能ではなく、アプリ全体のアーキテクチャ・DB構造を横断的にまとめたもの</p>
+
+    <h3 class="block-title">1. 技術スタック全体構成</h3>
+    <table class="spec-table">
+      <tr><th>項目</th><th>内容</th></tr>
+      <tr><td>フレームワーク</td><td>ASP.NET Core（.NET 10）</td></tr>
+      <tr><td>ORM</td><td>Entity Framework Core（<code>AppDbContext</code>）</td></tr>
+      <tr><td>DB</td><td>PostgreSQL（Supabase、<code>Npgsql.EntityFrameworkCore.PostgreSQL</code>）</td></tr>
+      <tr><td>パスワードハッシュ</td><td><code>BCrypt.Net-Next</code></td></tr>
+      <tr><td>認証方式</td><td>ASP.NET Coreの標準セッション機能（Cookieベース、<code>ISession</code>）</td></tr>
+      <tr><td>Excel出力</td><td><code>ClosedXML</code>（プロフィールのスキルシート出力で使用）</td></tr>
+      <tr><td>APIドキュメント</td><td><code>Swashbuckle.AspNetCore</code>（開発環境のみ有効）</td></tr>
+      <tr><td>EF Coreマイグレーション支援</td><td><code>Microsoft.EntityFrameworkCore.Design</code>（ビルド成果物には含まれない設計時専用ツール）</td></tr>
+    </table>
+
+    <h3 class="block-title">2. レイヤー構成・フォルダ構成</h3>
+    <p><code>src/ProjectDecember.Api/</code>直下の主要フォルダと役割:</p>
+    <table class="spec-table">
+      <tr><th>フォルダ</th><th>役割</th></tr>
+      <tr><td><code>Controllers/</code></td><td><code>/api/～</code>のWeb APIエンドポイント（コントローラー層）。<code>AuthController</code>, <code>TasksController</code>, <code>CategoriesController</code>, <code>RecurringTasksController</code>, <code>StatsController</code>, <code>ProfileController</code>, <code>AdminController</code>, <code>ProjectController</code>, <code>EquipmentController</code></td></tr>
+      <tr><td><code>Models/</code></td><td>DBのテーブルに対応するエンティティクラス（データアクセス層の永続化モデル）</td></tr>
+      <tr><td><code>DTOs/</code></td><td>API専用のリクエスト/レスポンス構造。DBの形とAPIの形を分離する層</td></tr>
+      <tr><td><code>Services/</code></td><td>複数のControllerから使う共通ロジック（認証、パスワードハッシュ、繰り返し日付計算、Excel出力、静的ファイルバージョニング等）</td></tr>
+      <tr><td><code>Data/</code></td><td><code>AppDbContext</code>（DBコンテキスト本体）</td></tr>
+      <tr><td><code>Pages/</code></td><td>Razor Pages。<code>/login</code>・<code>/tasks</code>等の画面本体と共通レイアウト（<code>Shared/_Layout.cshtml</code>）</td></tr>
+      <tr><td><code>wwwroot/</code></td><td>静的ファイル（<code>css/style.css</code>、画面ごとの<code>js/*.js</code>）</td></tr>
+      <tr><td><code>Migrations/</code></td><td>EF Coreのマイグレーション履歴（スキーマ変更差分）</td></tr>
+      <tr><td><code>Converters/</code></td><td>カスタムJSONコンバーター（<code>NullableIntLenientConverter</code>等）</td></tr>
+    </table>
+    <p>Wiki機能（<code>Pages/Wiki.cshtml</code>）だけは対応するController・Modelが存在しない例外。</p>
+
+    <h3 class="block-title">3. 認証・認可の全体的な仕組み</h3>
+    <ul class="plain-list">
+      <li><strong>グローバルな<code>[Authorize]</code>属性は使っていない。</strong>各Controllerの各アクション内で個別に<code>CurrentUserAccessor.GetCurrentUserAsync()</code>を呼び、<code>null</code>なら<code>Unauthorized()</code>を返すパターンで統一されている。</li>
+      <li><code>CurrentUserAccessor</code>（<code>Services/</code>）: セッションCookie内の<code>"user_id"</code>から現在ログイン中のユーザーを取得するサービス。ログイン時は<code>SignIn(userId)</code>でセッションに書き込み、ログアウト・アカウント削除時は<code>SignOut()</code>で消去する。</li>
+      <li>所有者チェックが必要な機能（タスク等）は、「存在確認」と「自分の持ち物か」を同時に行う専用ヘルパー（<code>GetOwnedTaskOrNullAsync</code>等）で、他人のリソースには存在自体を教えない設計にしている。</li>
+      <li>管理者限定機能（備品・案件の登録/編集/削除等）は、各Controller冒頭の<code>EnsureAdminAsync()</code>ヘルパーで「未ログイン→401」「一般メンバー→403」を判定している。</li>
+      <li>セッション設定は<code>Program.cs</code>で<code>AddDistributedMemoryCache</code>＋<code>AddSession</code>（Cookieは<code>HttpOnly</code>、有効期限7日）。<code>UseSession()</code>は<code>UseAuthorization()</code>より前に呼ぶ必要がある。</li>
+    </ul>
+
+    <h3 class="block-title">4. DB全体像（テーブル一覧・関係）</h3>
+    <p class="note-box">
+      型名の「<code>?</code>」は「未入力（null）も許される項目」という意味（C#のnull許容型）。
+    </p>
+
+    <h4 class="sub-title">4-1. テーブル一覧</h4>
+    <table class="spec-table">
+      <tr><th>テーブル</th><th>主な用途</th><th>登場する機能タブ</th></tr>
+      <tr><td>Users</td><td>ユーザーアカウント（ログイン名・ハッシュ化パスワード・権限区分）</td><td>①④⑤</td></tr>
+      <tr><td>Tasks</td><td>タスク本体</td><td>②</td></tr>
+      <tr><td>Categories</td><td>タスク分類用カテゴリー</td><td>②</td></tr>
+      <tr><td>RecurringTasks</td><td>繰り返しタスクの設定テンプレート</td><td>②</td></tr>
+      <tr><td>Profiles</td><td>プロフィール本体（1ユーザー1件）</td><td>④</td></tr>
+      <tr><td>ProfileSkills / ProfileCertifications / ProfileEducations / ProfileEmployments / ProfileWorkHistories</td><td>プロフィールの明細（複数件）</td><td>④</td></tr>
+      <tr><td>Equipments</td><td>社内設備・備品</td><td>⑦</td></tr>
+      <tr><td>Projects / ProjectRequiredSkills / ProjectAssignments</td><td>案件・必要スキル・アサイン</td><td>⑥</td></tr>
+    </table>
+    <p>③タスク統計、⑧Wikiには専用テーブルが存在しない（それぞれのタブで既述）。</p>
+
+    <h4 class="sub-title">4-2. テーブル間の関係（外部キー）</h4>
+    <table class="spec-table">
+      <tr><th>親</th><th>子</th><th>関係</th><th>削除時の挙動</th><th>補足</th></tr>
+      <tr><td>User</td><td>Task（所有者）</td><td>1:多</td><td>Cascade</td><td>ユーザー削除でタスクも削除</td></tr>
+      <tr><td>User</td><td>Category（所有者）</td><td>1:多</td><td>Cascade</td><td>ユーザー削除でカテゴリーも削除</td></tr>
+      <tr><td>Category</td><td>Task</td><td>1:多</td><td>SetNull</td><td>カテゴリー削除時、タスクは「未分類」に戻る</td></tr>
+      <tr><td>User</td><td>RecurringTask（所有者）</td><td>1:多</td><td>Cascade</td><td>ユーザー削除で繰り返し設定も削除</td></tr>
+      <tr><td>Category</td><td>RecurringTask</td><td>多:1</td><td>SetNull</td><td>カテゴリー削除時、「未分類」に戻る</td></tr>
+      <tr><td>RecurringTask</td><td>Task</td><td>1:多</td><td>Cascade</td><td>繰り返し設定削除で、生成済みタスクも削除</td></tr>
+      <tr><td>User</td><td>Profile（所有者）</td><td>1:1</td><td>Cascade</td><td>ユーザー削除でプロフィールも削除</td></tr>
+      <tr><td>Profile</td><td>ProfileSkill / ProfileCertification / ProfileWorkHistory / ProfileEducation / ProfileEmployment</td><td>1:多</td><td>Cascade</td><td>プロフィール削除で明細も削除</td></tr>
+      <tr><td>User（貸与者）</td><td>Equipment</td><td>多:1（任意）</td><td>SetNull</td><td>ユーザー削除時、備品は「誰も借りていない」状態に戻る（備品自体は消えない）</td></tr>
+      <tr><td>Project</td><td>ProjectRequiredSkill</td><td>1:多</td><td>Cascade</td><td></td></tr>
+      <tr><td>Project</td><td>ProjectAssignment</td><td>1:多</td><td>Cascade</td><td></td></tr>
+      <tr><td>User</td><td>ProjectAssignment</td><td>1:多</td><td>Cascade</td><td>備品のSetNullとは方針が異なり、ユーザー削除でアサイン記録ごと削除される</td></tr>
+    </table>
+    <p>その他制約: <code>User.Username</code>に一意インデックス。<code>Category</code>は<code>(UserId, Name)</code>の組で一意インデックス。</p>
+
+    <h3 class="block-title">5. JSON命名規則・静的ファイルバージョニングの全体方針</h3>
+    <ul class="plain-list">
+      <li><strong>snake_case命名ポリシー</strong>: 自前実装の<code>SnakeCaseNamingPolicy</code>（<code>Program.cs</code>）を<code>AddJsonOptions</code>で全体に適用し、APIのJSONプロパティ名をPascalCase（C#の命名規則）からsnake_case（例: <code>due_date</code>）に変換している。Python版（旧FastAPI実装）との互換性のための方針。<code>JsonStringEnumConverter</code>は数値前提のテストが壊れるためグローバル適用はせず、優先度（<code>TaskPriority</code>）のみDTO側で個別に文字列化している。</li>
+      <li><strong>静的ファイルのキャッシュ対策</strong>: <code>StaticFileVersionProvider</code>（<code>Services/</code>）がCSS/JSファイルの最終更新時刻をUnixタイムスタンプとして返し、<code>&lt;link&gt;</code>/<code>&lt;script&gt;</code>タグのURLに<code>?v=...</code>として付与する。ファイル更新時にブラウザが古いキャッシュを使い続ける事象を防ぐための全機能共通の方針（CLAUDE.md恒久ルール）。</li>
+    </ul>
+
+    <h3 class="block-title">6. 本番環境構成</h3>
+    <table class="spec-table">
+      <tr><th>項目</th><th>内容</th></tr>
+      <tr><td>ホスティング先（アプリ本体）</td><td><strong>Render</strong>（無料Webサービスプラン）。公開URL: <code>https://project-december.onrender.com</code></td></tr>
+      <tr><td>デプロイ方式</td><td>GitHubリポジトリの<code>online</code>ブランチをRenderが監視し、pushされると自動で再ビルド・再デプロイする（Render標準機能）</td></tr>
+      <tr><td>コンテナ化</td><td><code>Dockerfile</code>（プロジェクトルート）によるマルチステージビルド。ビルド: <code>mcr.microsoft.com/dotnet/sdk:10.0</code>／実行: <code>mcr.microsoft.com/dotnet/aspnet:10.0</code>。Renderが渡す<code>$PORT</code>環境変数をもとに起動ポートを決定</td></tr>
+      <tr><td>DBサービス</td><td><strong>Supabase</strong>（無料プランのマネージドPostgreSQL）。プロジェクト名: <code>project-december</code>、リージョン: Tokyo</td></tr>
+      <tr><td>DB接続方式</td><td>Supabaseの<strong>Session pooler</strong>接続を使用（Direct connectionはIPv6のみでRenderから到達不可のため）。接続文字列は環境変数<code>ConnectionStrings__DefaultConnection</code>としてRender側に設定し、コードには直書きしない</td></tr>
+      <tr><td>その他の設定値</td><td>本番用の初期管理者パスワード（<code>InitialAdmin__Password</code>）もRenderの環境変数として設定</td></tr>
+    </table>
+    <p class="note-box">
+      無料プランの制約として、一定時間アクセスが無いとコンテナがスピンダウンし、次回アクセス時に再起動の待ち時間（数十秒程度）が発生する。
+      また、再起動のたびにログイン用の暗号化キー（DataProtectionキー）が失われ、既存のログインセッションが無効になる可能性がある
+      （実運用で支障が出るようなら、キーを外部ストレージに永続化する対応を検討する）。
+    </p>
+
+    <h3 class="block-title">7. 画面遷移</h3>
+
+    <h4 class="sub-title">7-1. 未ログイン時</h4>
+    <table class="spec-table">
+      <tr><th>画面</th><th>URL</th><th>遷移元・遷移先</th></tr>
+      <tr><td>トップページ</td><td><code>/</code></td><td>常に<code>/tasks</code>へリダイレクト（画面自体は持たない）</td></tr>
+      <tr><td>ログイン</td><td><code>/login</code></td><td>未ログイン状態で機能画面にアクセスするとここに飛ばされる（各ページのJSが<code>/api/auth/me</code>で判定）。ログイン成功で元の機能画面へ。「新規登録はこちら」リンクで<code>/register</code>へ</td></tr>
+      <tr><td>新規登録</td><td><code>/register</code></td><td>登録成功でそのままログイン状態になり<code>/tasks</code>へ</td></tr>
+    </table>
+
+    <h4 class="sub-title">7-2. ログイン後（ヘッダーナビゲーション）</h4>
+    <p>ログイン後はどの機能画面からでも、ヘッダーの共通ナビゲーション（<code>Pages/Shared/_Layout.cshtml</code>）経由で他の機能画面に直接遷移できる。画面同士は一方向の遷移ではなく、ヘッダーを介して相互に行き来できる構成。</p>
+    <table class="spec-table">
+      <tr><th>表示順</th><th>リンク名</th><th>URL</th><th>表示条件</th></tr>
+      <tr><td>1</td><td>タスク管理</td><td><code>/tasks</code></td><td>全ユーザー</td></tr>
+      <tr><td>2</td><td>タスク統計</td><td><code>/stats</code></td><td>全ユーザー</td></tr>
+      <tr><td>3</td><td>プロフィール</td><td><code>/profile</code></td><td>全ユーザー（管理者が他ユーザーの名前をクリックした場合は<code>/profile?userId=&#123;id&#125;</code>で遷移）</td></tr>
+      <tr><td>4</td><td>メンバー管理</td><td><code>/admin/users</code></td><td>管理者のみ（header.jsが権限バッジを見て表示/非表示を切替）</td></tr>
+      <tr><td>5</td><td>案件管理</td><td><code>/projects</code></td><td>管理者のみ</td></tr>
+      <tr><td>6</td><td>社内設備・備品管理</td><td><code>/equipment</code></td><td>全ユーザー（閲覧のみ全員可、追加・編集・削除は画面内で管理者のみに制限）</td></tr>
+      <tr><td>7</td><td>社内ナレッジ管理・Wiki</td><td><code>/wiki</code></td><td>全ユーザー</td></tr>
+    </table>
+    <p>
+      ヘッダー右上にはログイン中ユーザー名・権限バッジ・ログアウトボタンを常時表示する（<code>js/header.js</code>が
+      <code>/api/auth/me</code>の結果を埋め込む）。ログアウトボタンを押すと<code>/login</code>に戻る。
+    </p>
+
+    <h3 class="block-title">8. 画面内の状態（モード）一覧</h3>
+    <p>
+      ページ間の遷移（7節）とは別に、同じ画面の中でボタン操作によって見た目が切り替わるもの（ページ遷移を伴わない）を
+      機能横断でまとめたもの。詳細な条件は各機能タブの「2. 画面仕様」を参照。
+    </p>
+    <table class="spec-table">
+      <tr><th>機能</th><th>状態A</th><th>状態B</th><th>切り替えのきっかけ</th></tr>
+      <tr><td>④ プロフィール</td><td>表示モード（読み取り専用）</td><td>編集モード（全項目を入力可能）</td><td>「編集する」ボタン。保存すると表示モードに戻る。管理者が他ユーザーを閲覧中は常に表示モード固定（編集ボタン自体が出ない）</td></tr>
+      <tr><td>② タスク管理</td><td>一覧表示</td><td>カレンダー表示</td><td>画面上部の表示切り替えボタン</td></tr>
+      <tr><td>② タスク管理</td><td>フォーム非表示</td><td>新規作成・編集フォーム表示</td><td>「新規作成」ボタン／既存タスクの「編集」ボタン</td></tr>
+      <tr><td>⑥ 案件管理・マッチング</td><td>必要スキル欄が0行</td><td>スキル名＋必要レベルの入力行が追加される</td><td>「＋スキルを追加」ボタン（押した数だけ行が増える）</td></tr>
+      <tr><td>⑥ 案件管理・マッチング</td><td>アサインフォーム非表示</td><td>メンバー選択・稼働期間入力フォーム表示</td><td>「アサインを追加」ボタン</td></tr>
+      <tr><td>⑦ 備品管理</td><td>登録フォーム非表示</td><td>備品登録フォーム表示</td><td>「新規登録」ボタン（管理者のみ表示）</td></tr>
+      <tr><td>⑧ Wiki</td><td>ピン留めセクション非表示</td><td>ピン留めセクション表示</td><td>ピン留め件数が0件→1件以上になったとき自動的に切り替わる（ボタン操作ではなく件数依存）</td></tr>
+    </table>
+    <p class="note-box">
+      <code>hidden</code>属性で要素を隠す実装が多いため、CSS側で<code>display</code>指定のあるクラスと組み合わせる際は
+      <code>[hidden] &#123; display: none; &#125;</code>を明示する必要がある（CLAUDE.mdの恒久ルール。過去に3回同じ原因の表示崩れが発生している）。
+    </p>
+
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- タブ⑩: 開発仕様（新規参加者向け）                              -->
+  <!-- ============================================================ -->
+  <section class="tab-panel" id="tab-devguide">
+    <h2 class="feature-title">⑩ 開発仕様（新規参加者向け）<span class="status-badge status-draft">ドラフト（確認待ち）</span></h2>
+    <p class="feature-subtitle">このプロジェクトがどう開発されてきたか、新しく参加する人がどう作業を始めればよいかをまとめたもの</p>
+
+    <div class="note-box">
+      プロジェクトのコーディング規約・Git運用・プロンプト記録ルール等の<strong>詳細ルールはプロジェクト直下の
+      <code>CLAUDE.md</code></strong>に記載されている（Claude Codeが毎回自動で読み込む設定ファイル）。
+      クローンしてくれば誰でも参照できるため、本タブではその内容を繰り返さず、
+      「実際にどう開発が進んできたか」「新規参加者が最初に何をすればよいか」に絞って記載する。
+    </div>
+
+    <h3 class="block-title">1. このプロジェクトの成り立ち</h3>
+    <ul class="plain-list">
+      <li>個人の実験プロジェクト「project2」から、機能を積み増す前の最小構成を取り出し、二人開発の土台として作成されたのが本プロジェクト。</li>
+      <li>当初はPythonで実装していたが、2026-12-15にC#(ASP.NET Core)へ全面書き換え。以後の開発はすべてC#で行われている。</li>
+      <li>開発作業はすべて<strong>Claude Code</strong>（本ドキュメントを作成しているAIコーディングツール）とのペアプログラミング形式で進められてきた。ユーザー（開発者）が要望を日本語で伝え、Claude Codeが実装・テスト・コミットまでを担当するスタイル。</li>
+      <li>2026-12-15にGitHub（Public）で公開: <code>https://github.com/Oyama-Shinichi-code/project_december</code></li>
+      <li>2026-12-23〜、オンラインサーバー化（Render＋Supabase）を実施し、専用の<code>online</code>ブランチで運用中（詳細は「⑨全体構成・DB全体像」参照）。</li>
+    </ul>
+
+    <h3 class="block-title">2. ブランチ構成</h3>
+    <table class="spec-table">
+      <tr><th>ブランチ</th><th>用途</th></tr>
+      <tr><td><code>main</code></td><td>安定版。「確実に動くもの」だけを時々反映するメイン環境（ローカル実行・SQLite前提）</td></tr>
+      <tr><td><code>dev</code></td><td>日常の開発用。二人の開発者が基本的にこちらを更新し、ある程度まとまった時点で<code>main</code>に反映する</td></tr>
+      <tr><td><code>online</code></td><td>オンライン公開用。PostgreSQL(Supabase)・Docker・Render対応の変更はこちらに集約し、<code>dev</code>/<code>main</code>とは独立して運用している</td></tr>
+    </table>
+
+    <h3 class="block-title">3. 新規参加者が最初にやること</h3>
+    <ol class="plain-list">
+      <li><strong>Gitアカウントの用意</strong>: GitHubアカウントを作成し、リポジトリ（Public）にアクセスできることを確認する。共同編集にはOwner（オーナー）から共同作業者として招待してもらう必要がある。</li>
+      <li><strong>クローン</strong>: <code>git clone https://github.com/Oyama-Shinichi-code/project_december.git</code>し、作業ブランチとして<code>dev</code>をチェックアウトする。</li>
+      <li><strong>.NET SDKの導入</strong>: .NET 8 SDK（<code>main</code>/<code>dev</code>ブランチ用）をインストールする。</li>
+      <li><strong>Claude Codeの導入</strong>: VSCode拡張機能またはCLIとしてClaude Codeをインストールする。プロジェクトを開くと<code>CLAUDE.md</code>が自動的に読み込まれ、このプロジェクト固有のルールに従って動作するようになる。</li>
+      <li><strong>EF Coreローカルツールの復元</strong>: プロジェクトルートで<code>dotnet tool restore</code>を実行する（<code>.config/dotnet-tools.json</code>でマイグレーションコマンドをローカルツールとして管理しているため必須）。</li>
+      <li><strong>ビルド・テスト確認</strong>: <code>dotnet build ProjectDecember.sln</code>、<code>dotnet test ProjectDecember.sln</code>が通ることを確認する。</li>
+      <li><strong>アプリの起動確認</strong>: <code>src/ProjectDecember.Api</code>配下で<code>dotnet run</code>し、ローカルで画面が表示されることを確認する（初回起動時にSQLiteのDBファイル<code>app.db</code>が自動生成される）。</li>
+      <li><strong>work_logs/STATUS.mdを読む</strong>: 現在の開発状況のスナップショットがまとまっているため、作業開始前に必ず目を通す。</li>
+    </ol>
+
+    <h3 class="block-title">4. 日常の開発サイクル</h3>
+    <ul class="plain-list">
+      <li>Claude Codeに日本語で要望・不具合報告を伝える（例: 「〇〇画面に△△の項目を追加したい」）。</li>
+      <li>Claude Codeが実装し、関連するテスト（xUnit、<code>tests_dotnet/ProjectDecember.Api.Tests/</code>）を追加・実行して動作を確認する（TDD方針）。</li>
+      <li>DBのモデル（<code>Models/</code>配下）を変更した場合は、EF Coreマイグレーションを追加するよう指示する（<code>dotnet tool run dotnet-ef migrations add &lt;変更内容を表す名前&gt; --output-dir Migrations</code>）。Claude Codeはこのルールを把握しているため、モデル変更時は基本的に自動で行う。</li>
+      <li>ある程度まとまった単位でコミット・pushを依頼する。コミットメッセージは「なぜ変更したか」を中心に簡潔に記載される。</li>
+      <li>もう一方の開発者が<code>git pull</code>した際にコンフリクトが起きないよう、DBスキーマ・共通基盤（認証・ルーティング等）・大規模なファイル移動を伴う変更に着手する前は、Claude Codeが必ず一声かけて確認する運用にしている（CLAUDE.md記載の恒久ルール）。</li>
+    </ul>
+
+    <h3 class="block-title">5. つまずきやすいポイント</h3>
+    <p>
+      実際に開発中に発生した不具合・ハマりどころは<code>docs/CLAUDE_MISTAKES.md</code>に蓄積されている。
+      新規参加者が同じ落とし穴にはまらないよう、作業前に一度目を通しておくとよい（代表例: EF Coreマイグレーション未実施による起動エラー、
+      <code>hidden</code>属性がCSSの<code>display</code>指定に負けて要素が消えない問題、ビルド時にexeがロックされて失敗する問題など）。
+    </p>
+
+  </section>
+
+</main>
+
+<script>
+  // === このファイルについて ===
+  // タブ切り替えの動作のみを行う単純なJS。サイドバーのボタンをクリックすると、
+  // 対応する <section class="tab-panel" id="tab-〇〇"> だけを表示し、他は隠す。
+  function switchTab(tabName) {
+    // 全タブのボタンから is-active を外し、クリックされたボタンにだけ付け直す
+    document.querySelectorAll('nav.sidebar button.tab-link').forEach(function (btn) {
+      btn.classList.remove('is-active');
+    });
+    var clickedButton = document.querySelector('nav.sidebar button[data-tab="' + tabName + '"]');
+    if (clickedButton) {
+      clickedButton.classList.add('is-active');
+    }
+
+    // 全パネルを隠してから、対象のパネルだけ表示する
+    document.querySelectorAll('section.tab-panel').forEach(function (panel) {
+      panel.classList.remove('is-active');
+    });
+    var targetPanel = document.getElementById('tab-' + tabName);
+    if (targetPanel) {
+      targetPanel.classList.add('is-active');
+    }
+  }
+</script>
+
+</body>
+</html>

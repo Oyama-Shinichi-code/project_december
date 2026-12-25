@@ -67,6 +67,13 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<CurrentUserAccessor>();
 builder.Services.AddSingleton<StaticFileVersionProvider>();
 
+// 通知メール機能（タスク期限通知・汎用リマインダー）で使うサービス群。
+// NotificationEmailSenderは実際のメール送信処理、NotificationBackgroundServiceは
+// アプリ起動中ずっと裏側で動き続け、定期的に送るべき通知がないかチェックする処理
+// （2026-12-25、ユーザー指示により追加。詳細はServices/NotificationBackgroundService.cs参照）。
+builder.Services.AddScoped<NotificationEmailSender>();
+builder.Services.AddHostedService<NotificationBackgroundService>();
+
 // Razor Pages（画面側 /login, /tasks 等）を有効化する。
 builder.Services.AddRazorPages();
 

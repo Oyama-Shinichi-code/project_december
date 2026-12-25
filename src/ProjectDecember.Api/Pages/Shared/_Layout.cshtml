@@ -29,6 +29,10 @@
             <div id="header-user-info" class="header-user-info" hidden>
                 <span id="header-username"></span>
                 <span id="header-role-badge" class="role-badge"></span>
+                <!-- 通知設定（汎用リマインダー）画面へのリンク。ユーザー名のすぐ近くに
+                     小さなベルアイコンとして置き、クリックで/remindersに遷移する
+                     （2026-12-25、ユーザー指示により通知メール機能を追加した際に追加）。 -->
+                <a href="/reminders" class="header-notification-link" title="通知設定">🔔</a>
                 <!-- ログアウトボタン。2026-12-17、ユーザー指示によりタスク管理画面(Tasks.cshtml)から
                      こちらに移動した。ログイン者名のすぐ右に表示する。クリック処理はjs/header.js参照。 -->
                 <button id="header-logout-button" type="button" class="header-logout-button">ログアウト</button>

@@ -410,6 +410,19 @@ HTTP経由のテスト（上記`ProjectTests.cs`）とは別に、計算の境�
   401/403で拒否するため、一般メンバーがアクセスすると自動的に`/tasks`へ戻される
   （`wwwroot/js/projects.js`の`loadProjectList`参照）。
 
+## 通知メール機能（ReminderTests.cs、2026-12-25追加、onlineブランチのみ）
+- タスクの期限通知（`Models/Task.cs`の`DueDateNotificationSent`、`Services/NotificationBackgroundService.cs`）と、
+  ユーザーが自由な日時を指定できる汎用リマインダー(`/api/reminders`、`RemindersController`)の2系統がある。
+- 汎用リマインダーのCRUD（作成・一覧・削除）とアクセス制御（未ログイン401、他人のリマインダー削除は404）を
+  `ReminderTests.cs`でテストしている。
+- **通知メールの実送信自体（`Services/NotificationEmailSender.cs`、Gmail SMTP経由）はテスト対象外。**
+  外部のGmailサーバーに実際に接続する処理のため、自動テストでは検証していない（設定値
+  `Notification:Email`/`Notification:AppPassword`が無い環境では送信自体をスキップする設計のため、
+  テスト環境（InMemory、これらの設定値なし）では送信処理そのものが実行されず、テストに影響しない）。
+- タスクの期限通知が「期日当日の0時」「登録時点で既に期日を過ぎている/当日の場合は次回チェック時に送信」
+  という判定ロジック自体（`NotificationBackgroundService.SendDueTaskNotificationsAsync`）も、
+  バックグラウンド処理の起動タイミングに依存するため自動テストでは未検証（手動確認のみ）。
+
 ---
 
 ## 未カバーの観点（今後追加検討）

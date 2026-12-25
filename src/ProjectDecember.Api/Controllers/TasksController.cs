@@ -247,9 +247,19 @@ public class TasksController : ControllerBase
 
         if (root.TryGetProperty("due_date", out var dueDateElement))
         {
-            task.DueDate = dueDateElement.ValueKind == JsonValueKind.Null
-                ? null
+            var newDueDate = dueDateElement.ValueKind == JsonValueKind.Null
+                ? (DateOnly?)null
                 : DateOnly.ParseExact(dueDateElement.GetString()!, "yyyy-MM-dd");
+
+            // 期限を変更した場合は、通知済みフラグをリセットして「新しい期限」に対する
+            // 通知が改めて送られるようにする（期限を延ばしたのに古い期限のまま送信済み扱い、
+            // という不整合を防ぐため。2026-12-25、ユーザー指示によりタスク期限通知メール
+            // 機能を追加した際に追加）。
+            if (newDueDate != task.DueDate)
+            {
+                task.DueDateNotificationSent = false;
+            }
+            task.DueDate = newDueDate;
         }
 
         if (root.TryGetProperty("is_done", out var isDoneElement) && isDoneElement.ValueKind != JsonValueKind.Null)

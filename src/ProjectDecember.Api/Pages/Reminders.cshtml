@@ -1,0 +1,56 @@
+@* === このファイルについて ===
+   URL "/reminders" の通知設定（汎用リマインダー）画面。タスクの期限とは無関係に、
+   ユーザーが「いつ・何を通知するか」を自由に登録できる。登録すると、指定した日時に
+   プロフィール登録済みのメールアドレスへ通知メールが届く（Services/NotificationBackgroundService.cs
+   が裏側で定期チェックして送信する）。
+   ヘッダー右上のユーザー情報エリアにある「🔔通知設定」リンクから遷移する想定
+   （2026-12-25、ユーザー指示により追加）。
+   データの取得・描画はjs/reminders.jsが担当し、このファイルはHTML構造（骨組み）のみを持つ。 *@
+@page "/reminders"
+@using ProjectDecember.Api.Services
+@inject StaticFileVersionProvider StaticVersion
+@{
+    ViewData["Title"] = "通知設定 - project_december";
+}
+
+<div class="card card-wide reminders-card">
+    <h2>通知設定（リマインダー）</h2>
+    <p class="reminders-description">
+        指定した日時になったら、プロフィールに登録したメールアドレス宛に通知メールが届きます。
+        タスクの期限通知（期日当日に自動送信）とは別の、自由なリマインダー機能です。
+    </p>
+    <p id="reminders-error-message" class="error-message" hidden></p>
+    <p id="reminders-no-email-warning" class="error-message" hidden>
+        プロフィールにメールアドレスが登録されていないため、通知メールを受け取れません。
+        先に「プロフィール」画面でメールアドレスを登録してください。
+    </p>
+
+    <!-- 新規リマインダー登録フォーム。 -->
+    <form id="reminder-create-form" class="reminder-create-form">
+        <label>
+            タイトル
+            <input type="text" id="reminder-title-input" maxlength="200" required>
+        </label>
+        <label>
+            通知日時
+            <input type="datetime-local" id="reminder-notify-at-input" required>
+        </label>
+        <label>
+            メモ（任意）
+            <textarea id="reminder-memo-input" maxlength="1000"></textarea>
+        </label>
+        <button type="submit" class="primary-button">登録する</button>
+    </form>
+
+    <!-- 登録済みリマインダーの一覧。JS側（renderReminderList）が動的に組み立てる。 -->
+    <section class="reminders-list-section">
+        <h3 class="stats-section-title">登録済みのリマインダー</h3>
+        <ul id="reminder-list" class="reminder-list"></ul>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="/js/api.js?v=@StaticVersion.GetVersion("js/api.js")"></script>
+    <script src="/js/header.js?v=@StaticVersion.GetVersion("js/header.js")"></script>
+    <script src="/js/reminders.js?v=@StaticVersion.GetVersion("js/reminders.js")"></script>
+}

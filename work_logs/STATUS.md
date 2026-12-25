@@ -83,3 +83,144 @@
   QuestPDF等の商用ライセンス条件（企業規模による制限）を確認する必要がある（前回検討を一旦保留した経緯あり）。
 - 次の機能拡張は次回セッションでユーザーと相談して決める（`docs/REQUIREMENTS.md` 6章の拡張候補を参照）。
 - 次回セッション開始時にまずやること: `git pull`（相方の変更が無いか確認）、本STATUS.mdを読む。
+
+## 案件管理・社員マッチング機能（2026-12-21に新規実装、`dev`ブランチに反映済み）
+
+- `/projects`画面（管理者のみ、閲覧も含めて管理者限定。EquipmentControllerと異なり一般メンバーには一切開放しない）。
+- 案件情報の登録・編集・削除、必要スキル（スキル名＋必要習熟レベルA〜D、`ProjectRequiredSkill`）の設定。
+- メンバー一覧（`/admin/users`）からのアサイン機能（`ProjectAssignment`、案件×ユーザーの多対多。
+  アサインごとに稼働開始日・終了予定日を持てる。1人が同じ案件に複数回アサインされることも許可、一意制約なし）。
+- 「社員とのマッチング率算出」「稼働状況管理」はまだ未実装（次の拡張候補）。
+
+---
+
+## オンラインサーバー化の作業（2026-12-23開始、専用ブランチ`online`で進行中、dev/mainには未反映）
+
+**背景**: ユーザーが「ローカル実行をやめて、完全無料のオンラインサーバーで、複数ユーザーが使える
+Webアプリとして常時稼働させたい。今後もClaude Codeで編集を続けたい」と要望。
+「大規模な仕様変更の事前確認」に該当するため、着手前にユーザーと相談し、以下の方針で合意済み。
+
+- **ホスティング先**: Azure App Service (Free F1プラン) を第一候補としていたが、F1プランのクォータが0で
+  増枠が必要な状態だったため保留し、最終的に**Render**（無料Webサービスプラン）を採用した（詳細は後述）。
+  **Azureは結局一度もリソースを作らず終いになった**。
+
+### Azureサブスクリプションの後片付け（2026-12-23）
+
+- Render採用が決まった後、今回の検証のためだけに作成したAzureサブスクリプション（会社のMicrosoftアカウント
+  `oyama@Wicresoft.co...`で2026-12-23に新規登録したもの、既存の会社契約とは別の今回限りの登録）を
+  後片付けとしてキャンセルした。
+- 確認した時点でリソースグループ0件・コスト¥0.00・クレジット未使用（0%）であることを確認済み。
+- サブスクリプション詳細画面の「サブスクリプションの取り消し」を実行し、キャンセル完了
+  （3日後から手動削除可能、何もしなくても30日後に自動削除される）。
+- **登録したカード情報（MasterCard ****1068）も削除しようとしたが、「デタッチ」操作は
+  キャンセル済みサブスクリプションが完全に削除されるまでブロックされる仕様だった。**
+  エラー画面の案内に従い、サブスクリプションの完全削除（3日後以降）を待ってから、
+  支払い方法ページ（コストの管理と請求 → 支払い方法）で再度「デタッチ」を試す必要がある。
+  次回以降このタスクに戻ったら、まずこの手順の続きから再開する。
+- **DB**: Supabase（無料のPostgreSQL）への移行で合意・完了。
+  - Supabaseプロジェクト作成済み（Project ID: `aykvuyrfdibvzlcsawrf`、リージョン: Tokyo）。
+  - 接続情報はユーザーのローカル環境の `dotnet user-secrets`（`ConnectionStrings:DefaultConnection`、
+    `Host=db.aykvuyrfdibvzlcsawrf.supabase.co;Port=5432;Database=postgres;Username=postgres;Password=...;
+    SSL Mode=Require;Trust Server Certificate=true` 形式）に設定済み。**この値はClaudeの会話にもmemoryにも
+    残していない**（ユーザーが直接コマンドを実行する形で設定）。
+  - ローカルから実際にSupabase上のPostgreSQLへマイグレーション適用（`dotnet tool run dotnet-ef database update`）
+    ＆動作確認（ログイン・案件CRUD）まで完了済み。
+- **コードの分離方針**: `dev`/`main`（ローカルSQLite版、相方との共同開発用）には一切触らず、
+  **同じリポジトリ内の新ブランチ`online`**でオンライン化作業を進める。相方の作業とは独立。
+  `online`はまだpushしていない（ローカルのみ、コミット`76fa132`まで進行）。
+
+### `online`ブランチで完了した変更
+- `Npgsql.EntityFrameworkCore.PostgreSQL`パッケージ導入、`Microsoft.EntityFrameworkCore.Sqlite`は削除。
+- `Program.cs`: `UseSqlite` → `UseNpgsql`に変更。接続文字列はappsettings.jsonに書かず、
+  ローカルは`dotnet user-secrets`、本番(Azure)はApp Serviceのアプリケーション設定(環境変数
+  `ConnectionStrings__DefaultConnection`)経由で渡す方針にした（`appsettings.json`にコメントで明記）。
+- SQLite向けの既存`Migrations/`を全削除し、PostgreSQL向けに単一の`InitialCreatePostgres`
+  マイグレーションとして作り直した。
+- **ターゲットフレームワークを`net8.0`→`net10.0`に変更**（本体・テスト両プロジェクト）。
+  理由: Azure App ServiceのランタイムスタックにDotNet 8が選択肢から無くなっており(.NET 10 LTS/.NET 11 STSのみ)、
+  LTSである.NET 10を使う前提でAzure側を設定したため。EF Core関連パッケージもすべて10.x系に統一。
+- **`CustomWebApplicationFactory.cs`の修正**: net10.0化に伴い、`DbContextOptions<AppDbContext>`単体の
+  `Remove`だけではNpgsqlプロバイダーの内部サービスが残り「複数のDBプロバイダーが登録されている」エラーに
+  なる不具合が発生（EF Core 10でプロバイダーごとの内部サービス登録の扱いが変わったため）。
+  `ServiceType.FullName`に"EntityFrameworkCore"または"Npgsql"を含む登録をまとめて`Remove`してから
+  `UseInMemoryDatabase`を登録し直す方式に変更して解消。テスト97件全パス確認済み。
+- 既知の軽微な警告: `System.Security.Cryptography.Pkcs`に中〜高の脆弱性警告が出るが、最新版(10.0.0)でも
+  解消しないため、動作に実害が無いことを確認した上で許容している（NuGetの修正版待ち）。
+
+### Renderへのデプロイ完了（2026-12-23）
+
+**オンライン公開済み: https://project-december.onrender.com**
+
+- `online`ブランチをGitHubにpush済み（コミット`95eeb32`まで）。RenderはこのブランチをWatchし、
+  push時に自動再デプロイする設定（Renderの標準動作）。
+- Renderには.NETのネイティブランタイムが無いため、**Docker方式**でデプロイした。
+  - `Dockerfile`（プロジェクトルート）: マルチステージビルド（`sdk:10.0`でbuild → `aspnet:10.0`でruntime）。
+    `PORT`環境変数をRenderが起動時に渡すため、ENTRYPOINTをshell形式にして
+    `ASPNETCORE_URLS=http://+:$PORT`を展開してから`dotnet`を起動する実装にしている。
+  - `.dockerignore`（プロジェクトルート）: bin/obj/テスト/ローカルDB等をビルドコンテキストから除外。
+- Renderの環境変数（Environment Variables）に以下を設定済み:
+  - `ConnectionStrings__DefaultConnection`: Supabaseの接続文字列（値はClaudeの会話にもmemoryにも残していない）。
+  - `InitialAdmin__Password`: 本番用の初期管理者パスワード（appsettings.jsonのデフォルト値`ChangeMe123!`から変更済み）。
+- **重要な落とし穴（Supabase×Render特有）**: SupabaseのDirect connection（`db.xxxxx.supabase.co:5432`）は
+  デフォルトでIPv6アドレスに解決されるが、RenderのインスタンスはIPv6の発信接続に対応しておらず
+  `SocketException(101): Network is unreachable`でクラッシュする（起動時のEF Core `Migrate()`呼び出しで発生）。
+  **対策: SupabaseのSession pooler接続情報を使う**（Supabaseダッシュボード右上「Connect」→
+  Connection Method「Session pooler」。host が `aws-1-ap-northeast-1.pooler.supabase.com`、
+  port `5432`、usernameが`postgres.{プロジェクトID}`という形式に変わる。IPv4プロキシされるため解決する）。
+  これと似た事象が今後も起きうるため、他のクラウドDBサービスでIPv6関連の接続エラーが出た場合は
+  同様にプーラー／IPv4対応の接続方式を確認すること。
+- 既知の軽微な警告（実害なし、対応は保留中）:
+  - `Cannot load library libgssapi_krb5.so.2`: Kerberos認証ライブラリ不在の警告。パスワード認証のみ使うため無視可。
+  - DataProtectionキーがコンテナ内(`/root/.aspnet/DataProtection-Keys`)に保存される警告:
+    コンテナ再起動（無料プランは非アクティブ時にスピンダウンする）のたびにキーが失われ、
+    既存のログインセッションが無効になる可能性がある。ログイン頻度に支障が出るようなら、
+    キーを外部ストレージ（DB等）に永続化する設定を検討する。
+
+### 次にやること
+1. 実運用してみて、上記のセッション切れ等の問題が実際に支障になるか様子を見る。
+2. 支障が出るようならDataProtectionキーの永続化を実装する。
+3. GitHub Actions等でのCI/CD自動デプロイ設定は、Render標準のpush連動デプロイで現状足りているため、
+   当面不要（必要になれば検討）。
+4. Azureのクォータ増枠が後日承認された場合でも、Renderで安定稼働していれば無理に移行する必要はない
+   （どちらか一方に決め打ちする必要はない）。
+5. `dev`/`main`ブランチとの統合方針（二人開発用ブランチとオンライン版をどう扱うか）は未確定のため、
+   必要になったタイミングでユーザーと相談する。
+
+---
+
+## 仕様書・設計書の作成（2026-12-24〜25、プロジェクト直下 `仕様書/` フォルダ、onlineブランチのみ）
+
+- ローカルで閲覧する単一HTMLファイル（`仕様書/index.html`）として、①〜⑩の全タブを作成完了。
+  - ①ユーザー認証 ②タスク管理 ③タスク統計 ④プロフィール ⑤メンバー管理 ⑥案件管理・マッチング
+    ⑦備品管理 ⑧Wiki ⑨全体構成・DB全体像 ⑩開発仕様（新規参加者向け）。
+- 各タブは要件定義＋画面仕様＋API仕様＋DB項目の4本立て（該当なしの機能はその旨明記）。
+- ⑨全体構成タブには、技術スタック・レイヤー構成・認証認可の仕組み・DB全体のテーブル関係一覧・
+  JSON命名規則/静的ファイルバージョニング方針・本番環境構成（Render/Supabase）・画面遷移・
+  画面内の状態（モード）一覧をまとめた。
+- ⑩開発仕様タブには、CLAUDE.mdの内容は繰り返さず「このプロジェクトの成り立ち」「ブランチ構成」
+  「新規参加者が最初にやること」「日常の開発サイクル」「つまずきやすいポイント」を記載した。
+
+## 通知メール機能の実装（2026-12-25、onlineブランチのみ）
+
+- **タスク期限通知**: タスクの期日(`DueDate`)当日0時を過ぎた未完了・未送信タスクを自動検知して送信。
+  登録時点で既に期日を過ぎている/当日の場合も次回チェック時に送信される。期限を変更すると再送対象に戻る
+  （`Models/Task.cs`の`DueDateNotificationSent`フラグ、`Controllers/TasksController.cs`で期限変更時にリセット）。
+- **汎用リマインダー**: タスクとは無関係に、ユーザーが自由にタイトル・日時・メモを登録できる機能。
+  `/reminders`画面（ヘッダー右上の🔔アイコンから遷移）で作成・一覧・削除ができる
+  （`Models/Reminder.cs`、`Controllers/RemindersController.cs`、`Pages/Reminders.cshtml`）。
+- 両方とも、1分おきに動くバックグラウンド処理（`Services/NotificationBackgroundService.cs`）が
+  送るべき通知を検知し、`Services/NotificationEmailSender.cs`経由でメールを送信する。
+- **メール送信は外部配送サービス（SendGrid等）を使わず、Gmailアカウント1件のSMTPを直接使う方式**
+  （ユーザー指示により「ほかのサービスは使わない」と明確に決定）。送信専用に新規作成したGmailアカウント
+  （`wprojectdecember@gmail.com`）を使用。2段階認証を有効化した上で発行した「アプリパスワード」を
+  Renderの環境変数（`Notification__Email` / `Notification__AppPassword`）経由で渡す
+  （appsettings.jsonには書かない。ConnectionStringsと同じ方針）。
+- 通知先メールアドレスは、既存の`Profile.Email`（プロフィール画面で登録するメールアドレス）をそのまま使う。
+  未登録の場合は送信をスキップする（エラーにはしない）。`/reminders`画面にも未登録時の警告を表示する。
+- DBマイグレーション`AddNotificationFeature`を追加済み（`Task.DueDateNotificationSent`カラム追加、
+  `Reminders`テーブル新規作成）。
+- Renderの環境変数設定はユーザーがRender画面で入力済み（`Notification__Email`、`Notification__AppPassword`）。
+  **まだ「Save, rebuild, and deploy」は押していない**（コード側のpush後にまとめて反映する想定）。
+- テスト: `tests_dotnet/ProjectDecember.Api.Tests/ReminderTests.cs`で汎用リマインダーのCRUD・
+  アクセス制御を検証（115件全パス）。実際のメール送信（Gmail SMTP）は自動テスト対象外
+  （設定値が無いテスト環境では送信自体をスキップする設計のため）。詳細は`docs/TEST_SPEC.md`参照。

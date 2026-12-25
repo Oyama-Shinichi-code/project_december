@@ -61,6 +61,10 @@ public class AppDbContext : DbContext
     // Models/ProjectAssignment.cs参照。
     public DbSet<ProjectAssignment> ProjectAssignments => Set<ProjectAssignment>();
 
+    // Reminders（汎用リマインダー）テーブルへのアクセス窓口。
+    // 2026-12-25、ユーザー指示により通知メール機能を追加した際に追加。Models/Reminder.cs参照。
+    public DbSet<Reminder> Reminders => Set<Reminder>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // ユーザー名は重複登録を防ぐため一意制約を付ける（検索も多いため自動的にインデックスも張られる）。
@@ -206,5 +210,18 @@ public class AppDbContext : DbContext
             .WithMany()
             .HasForeignKey(a => a.UserId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // User:Reminder = 1:多。ユーザーを削除すると紐づくリマインダーも自動的にカスケード削除される
+        // （2026-12-25、ユーザー指示により通知メール機能を追加した際に追加）。
+        modelBuilder.Entity<Reminder>()
+            .HasOne(r => r.Owner)
+            .WithMany()
+            .HasForeignKey(r => r.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // 未送信のリマインダーを定期処理が探す際に使う絞り込み（IsSent=false かつ NotifyAtが過去）
+        // を高速化するためのインデックス。
+        modelBuilder.Entity<Reminder>()
+            .HasIndex(r => new { r.IsSent, r.NotifyAt });
     }
 }

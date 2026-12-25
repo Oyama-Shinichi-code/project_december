@@ -192,4 +192,20 @@ const api = {
     // ProjectController.GetProjectMatches に対応（2026-12-23、ユーザー指示によりマッチング度
     // 算出機能を追加した際に追加）。マッチング度の高い順に並んだ配列が返る。
     getProjectMatches: (projectId) => apiRequest(`/api/projects/${projectId}/matches`, "GET"),
+
+    // ログイン中ユーザー自身の汎用リマインダー一覧を取得する。RemindersController.ListReminders に対応
+    // （2026-12-25、ユーザー指示により通知メール機能を追加した際に追加）。
+    listReminders: () => apiRequest("/api/reminders", "GET"),
+
+    // 新しいリマインダーを作成する。notifyAtはISO形式の日時文字列（<input type="datetime-local">の値）。
+    // RemindersController.CreateReminder に対応。
+    createReminder: (title, memo, notifyAt) =>
+        apiRequest("/api/reminders", "POST", {
+            title: title,
+            memo: memo || null,
+            notify_at: notifyAt,
+        }),
+
+    // リマインダーを削除する。RemindersController.DeleteReminder に対応。
+    deleteReminder: (reminderId) => apiRequest(`/api/reminders/${reminderId}`, "DELETE"),
 };

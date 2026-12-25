@@ -669,6 +669,116 @@ form button:hover {
     background-color: rgba(255, 255, 255, 0.15);
 }
 
+/* ヘッダー内の通知設定（/reminders）へのベルアイコンリンク
+   （2026-12-25、ユーザー指示により通知メール機能を追加した際に追加）。 */
+.header-notification-link {
+    font-size: 16px;
+    text-decoration: none;
+    opacity: 0.85;
+    padding: 2px 4px;
+}
+
+.header-notification-link:hover {
+    opacity: 1;
+}
+
+/* /reminders画面（通知設定）のフォーム・一覧表示。 */
+.reminders-description {
+    color: #5a6b60;
+    font-size: 13.5px;
+    margin-bottom: 16px;
+}
+
+.reminder-create-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #dfe6e2;
+}
+
+.reminder-create-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #1b4332;
+}
+
+.reminder-create-form input,
+.reminder-create-form textarea {
+    font-weight: normal;
+    padding: 8px 10px;
+    border: 1px solid #c7d3cc;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+.reminders-list-section {
+    margin-top: 12px;
+}
+
+.reminder-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.reminder-list-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 14px;
+    border: 1px solid #dfe6e2;
+    border-radius: 8px;
+    background: #fafcfb;
+}
+
+.reminder-list-item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.reminder-list-item-datetime {
+    font-size: 12.5px;
+    color: #5a6b60;
+}
+
+.reminder-list-item-memo {
+    font-size: 13px;
+    color: #37473e;
+    margin: 4px 0 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.reminder-list-item-status {
+    font-size: 11.5px;
+    color: #2d6a4f;
+}
+
+.reminder-delete-button {
+    flex-shrink: 0;
+    padding: 5px 12px;
+    border: 1px solid #c0392b;
+    border-radius: 999px;
+    background: transparent;
+    color: #c0392b;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+.reminder-delete-button:hover {
+    background-color: rgba(192, 57, 43, 0.08);
+}
+
 /* ナビゲーションメニュー本体。2026-12-23、ユーザー指示により「項目の境目が空白だけで
    分かりにくい」というフィードバックを受けて刷新。各リンクをpill型のタブボタンにし、
    現在表示中のページを背景色でハイライトする（js/header.jsのhighlightActiveNavLink参照）。
