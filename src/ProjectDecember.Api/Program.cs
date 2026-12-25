@@ -71,6 +71,10 @@ builder.Services.AddSingleton<StaticFileVersionProvider>();
 // NotificationEmailSenderは実際のメール送信処理、NotificationBackgroundServiceは
 // アプリ起動中ずっと裏側で動き続け、定期的に送るべき通知がないかチェックする処理
 // （2026-12-25、ユーザー指示により追加。詳細はServices/NotificationBackgroundService.cs参照）。
+// AddHttpClient()は、NotificationEmailSenderがResendのメール配送APIをHTTPS経由で
+// 呼び出す際に使うIHttpClientFactoryを登録する（Renderの無料プランがSMTPポートを
+// ブロックしていたため、SMTP直接送信からHTTPS API方式に変更した経緯あり）。
+builder.Services.AddHttpClient();
 builder.Services.AddScoped<NotificationEmailSender>();
 builder.Services.AddHostedService<NotificationBackgroundService>();
 
