@@ -221,6 +221,7 @@
   <button class="tab-link" data-tab="wiki" onclick="switchTab('wiki')">⑧ Wiki</button>
   <button class="tab-link" data-tab="overview" onclick="switchTab('overview')">⑨ 全体構成・DB全体像</button>
   <button class="tab-link" data-tab="devguide" onclick="switchTab('devguide')">⑩ 開発仕様（新規参加者向け）</button>
+  <button class="tab-link" data-tab="notification" onclick="switchTab('notification')">⑪ 通知メール</button>
 </nav>
 
 <main class="content">
@@ -502,6 +503,7 @@
       <tr><td>UpdatedAt</td><td>DateTime</td><td>最終更新日時（UTC）。</td></tr>
       <tr><td>CompletedAt</td><td>DateTime?</td><td>完了にした瞬間の日時のみを記録。未完了に戻すとnull。</td></tr>
       <tr><td>RecurringTaskId</td><td>int?（外部キー→RecurringTasks）</td><td>繰り返しタスクから自動生成された場合の元テンプレートID。手動作成タスクはnull。</td></tr>
+      <tr><td>DueDateNotificationSent</td><td>bool（デフォルトfalse）</td><td>期限通知メールを送信済みかどうか。期限(DueDate)を変更するとfalseに戻り、新しい期限に対して再送される（2026-12-25追加。詳細は「⑪ 通知メール」タブ参照）。</td></tr>
     </table>
 
     <h4 class="sub-title">4-2. Category（カテゴリー）</h4>
@@ -1247,9 +1249,45 @@
       （実運用で支障が出るようなら、キーを外部ストレージに永続化する対応を検討する）。
     </p>
 
-    <h3 class="block-title">7. 画面遷移</h3>
+    <h3 class="block-title">7. 通知メールの送信方式</h3>
+    <p>
+      「⑪ 通知メール」タブの機能（タスク期限通知・汎用リマインダー）を実現している、メール送信の
+      技術的なしくみ。2026-12-25、実装時に一度方式を変更した経緯があるため、その経緯も含めて記載する。
+    </p>
 
-    <h4 class="sub-title">7-1. 未ログイン時</h4>
+    <h4 class="sub-title">7-1. 当初の実装と、そこで起きた問題</h4>
+    <p>
+      当初は、通知専用に新規作成したGmailアカウント（送信専用、個人のメインアドレスとは別）のSMTP
+      （<code>smtp.gmail.com</code>、587番ポート、2段階認証を有効化した上で発行する「アプリパスワード」
+      による認証）に、.NET標準の<code>System.Net.Mail.SmtpClient</code>で直接接続して送信する実装にした
+      （外部の配送代行サービスを使わない方針だったため）。
+    </p>
+    <div class="note-box">
+      ところが実機（Render）にデプロイして動作確認したところ、メールが一切届かなかった。Renderの
+      ログを確認すると<code>SmtpException: The operation has timed out.</code>というエラーが記録されており、
+      Gmailサーバーへの接続自体がタイムアウトしていた。<strong>Renderの無料プランは、スパム対策として
+      アウトバウンドのSMTPポート（587等）をネットワークレベルでブロックしており</strong>、ローカル開発環境
+      では問題なく送れても、Render上では原理的にSMTP直接送信ができないことが判明した。
+    </div>
+
+    <h4 class="sub-title">7-2. 現在の実装（Resend API方式）</h4>
+    <table class="spec-table">
+      <tr><th>項目</th><th>内容</th></tr>
+      <tr><td>使用サービス</td><td><strong>Resend</strong>（メール配送API、無料枠・クレジットカード登録不要）</td></tr>
+      <tr><td>送信方式</td><td>SMTP接続ではなく、<code>HttpClient</code>でResendのREST API（<code>https://api.resend.com/emails</code>）をHTTPS（443番ポート）経由で呼び出す。443番ポートは通常ブロックされないため、Renderの制約を回避できる</td></tr>
+      <tr><td>送信元アドレス</td><td><code>onboarding@resend.dev</code>（固定）。Resend無料枠では、検証済みの独自ドメインを持たない場合、この固定アドレスしか送信元に使えない制約があるため</td></tr>
+      <tr><td>APIキーの管理</td><td>Resendダッシュボードで発行したAPIキーを、Renderの環境変数<code>Notification__ResendApiKey</code>として設定（コードやappsettings.jsonには書かない）</td></tr>
+      <tr><td>実装箇所</td><td><code>Services/NotificationEmailSender.cs</code>（送信処理）、<code>Services/NotificationBackgroundService.cs</code>（1分おきに送信対象をチェックするバックグラウンド処理）</td></tr>
+    </table>
+    <p>
+      APIキー等の設定が無い環境（ローカル開発等）では、送信処理自体を自動的にスキップする
+      （エラーにはしない）設計にしているため、通知メール機能はオンライン版（onlineブランチ）限定の
+      オプション機能として位置づけている。
+    </p>
+
+    <h3 class="block-title">8. 画面遷移</h3>
+
+    <h4 class="sub-title">8-1. 未ログイン時</h4>
     <table class="spec-table">
       <tr><th>画面</th><th>URL</th><th>遷移元・遷移先</th></tr>
       <tr><td>トップページ</td><td><code>/</code></td><td>常に<code>/tasks</code>へリダイレクト（画面自体は持たない）</td></tr>
@@ -1257,7 +1295,7 @@
       <tr><td>新規登録</td><td><code>/register</code></td><td>登録成功でそのままログイン状態になり<code>/tasks</code>へ</td></tr>
     </table>
 
-    <h4 class="sub-title">7-2. ログイン後（ヘッダーナビゲーション）</h4>
+    <h4 class="sub-title">8-2. ログイン後（ヘッダーナビゲーション）</h4>
     <p>ログイン後はどの機能画面からでも、ヘッダーの共通ナビゲーション（<code>Pages/Shared/_Layout.cshtml</code>）経由で他の機能画面に直接遷移できる。画面同士は一方向の遷移ではなく、ヘッダーを介して相互に行き来できる構成。</p>
     <table class="spec-table">
       <tr><th>表示順</th><th>リンク名</th><th>URL</th><th>表示条件</th></tr>
@@ -1274,9 +1312,9 @@
       <code>/api/auth/me</code>の結果を埋め込む）。ログアウトボタンを押すと<code>/login</code>に戻る。
     </p>
 
-    <h3 class="block-title">8. 画面内の状態（モード）一覧</h3>
+    <h3 class="block-title">9. 画面内の状態（モード）一覧</h3>
     <p>
-      ページ間の遷移（7節）とは別に、同じ画面の中でボタン操作によって見た目が切り替わるもの（ページ遷移を伴わない）を
+      ページ間の遷移（8節）とは別に、同じ画面の中でボタン操作によって見た目が切り替わるもの（ページ遷移を伴わない）を
       機能横断でまとめたもの。詳細な条件は各機能タブの「2. 画面仕様」を参照。
     </p>
     <table class="spec-table">
@@ -1354,6 +1392,90 @@
       新規参加者が同じ落とし穴にはまらないよう、作業前に一度目を通しておくとよい（代表例: EF Coreマイグレーション未実施による起動エラー、
       <code>hidden</code>属性がCSSの<code>display</code>指定に負けて要素が消えない問題、ビルド時にexeがロックされて失敗する問題など）。
     </p>
+
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- タブ⑪: 通知メール                                             -->
+  <!-- ============================================================ -->
+  <section class="tab-panel" id="tab-notification">
+    <h2 class="feature-title">⑪ 通知メール<span class="status-badge status-draft">ドラフト（確認待ち）</span></h2>
+    <p class="feature-subtitle">タスクの期限通知・自由設定リマインダー。プロフィール登録済みのメールアドレス宛に自動送信する（2026-12-25追加）</p>
+
+    <h3 class="block-title">1. 要件定義</h3>
+
+    <h4 class="sub-title">1-1. この機能の目的</h4>
+    <p>
+      タスクの期限や、ユーザーが指定した任意の日時になったら、通知メールを自動的に送るための機能。
+      「②タスク管理」「④プロフィール」とは別の独立した機能として扱う。
+    </p>
+
+    <h4 class="sub-title">1-2. 2種類の通知</h4>
+    <table class="spec-table">
+      <tr><th>種類</th><th>送信タイミング</th><th>設定方法</th></tr>
+      <tr><td>タスクの期限通知</td><td>タスクの期限(<code>DueDate</code>)当日の0時。登録時点で既に期限を過ぎている/当日の場合は、次回のチェックタイミングで送信される</td><td>タスクに期限を設定するだけで自動的に対象になる（専用の設定操作は無い）</td></tr>
+      <tr><td>汎用リマインダー</td><td>ユーザーが指定した任意の日時</td><td>専用画面（/reminders）でタイトル・日時・メモを登録する</td></tr>
+    </table>
+
+    <h4 class="sub-title">1-3. 通知先・送信条件</h4>
+    <ul class="plain-list">
+      <li>通知先は、プロフィール（④）に登録されたメールアドレス（<code>Profile.Email</code>）。専用の通知先設定は持たない。</li>
+      <li>メールアドレスが未登録のユーザーには送信しない（エラーにはせず、登録されるまで待つ）。<code>/reminders</code>画面にも未登録時の警告を表示する。</li>
+      <li>一度送信したタスクの期限通知は再送しない。ただし期限を変更すると、新しい期限に対して改めて送信される。</li>
+      <li>リマインダーは一度送信すると送信済み扱いになり、再送されない。</li>
+      <li>タスクを完了にした場合、そのタスクの期限通知は（まだ未送信でも）送信対象から外れる。</li>
+    </ul>
+
+    <h4 class="sub-title">1-4. 送信のしくみ</h4>
+    <p>
+      アプリ起動中、1分おきに動き続けるバックグラウンド処理が「送るべき通知が無いか」をチェックし、
+      該当するものを見つけたら送信する。常時稼働しているサーバーであることが前提の機能で、
+      メール送信の技術的な詳細（使っている外部サービス等）は「⑨ 全体構成・DB全体像」タブの
+      「通知メールの送信方式」を参照。
+    </p>
+    <div class="note-box">
+      Renderの無料プランは一定時間アクセスが無いとスピンダウンする（⑨タブ参照）。スピンダウン中は
+      このバックグラウンド処理も止まるため、厳密に「指定した時刻ちょうど」に届くとは限らない
+      （次にアクセスがあって起き上がったタイミングでまとめて送信される）。
+    </div>
+
+    <h3 class="block-title">2. 画面仕様</h3>
+    <h4 class="sub-title">2-1. /reminders画面（通知設定）</h4>
+    <table class="spec-table">
+      <tr><th>項目</th><th>内容</th></tr>
+      <tr><td>遷移方法</td><td>ヘッダー右上のユーザー情報エリアにある🔔アイコンから遷移（タスク管理等のメニュー項目とは別枠）</td></tr>
+      <tr><td>登録フォーム</td><td>タイトル（必須）・通知日時（必須）・メモ（任意）を入力して登録する</td></tr>
+      <tr><td>一覧表示</td><td>登録済みのリマインダーを通知日時の近い順に一覧表示。各件に「未送信/送信済み」のステータスと削除ボタンを表示</td></tr>
+      <tr><td>警告表示</td><td>プロフィールにメールアドレスが未登録の場合、画面上部に警告メッセージを表示する</td></tr>
+    </table>
+    <p>タスクの期限通知には専用の画面は無い（タスク管理画面(/tasks)で期限を設定するだけで自動的に対象になるため）。</p>
+
+    <h3 class="block-title">3. API仕様</h3>
+    <table class="spec-table">
+      <tr><th>メソッド</th><th>パス</th><th>説明</th><th>権限</th></tr>
+      <tr><td><span class="method-badge method-get">GET</span></td><td>/api/reminders</td><td>自分のリマインダー一覧を取得</td><td>ログイン中の全ユーザー</td></tr>
+      <tr><td><span class="method-badge method-post">POST</span></td><td>/api/reminders</td><td>リマインダーを新規作成</td><td>ログイン中の全ユーザー</td></tr>
+      <tr><td><span class="method-badge method-delete">DELETE</span></td><td>/api/reminders/{id}</td><td>リマインダーを削除（他人のものは404）</td><td>ログイン中の全ユーザー（自分のもののみ）</td></tr>
+    </table>
+    <p>タスクの期限通知は、既存の<code>/api/tasks</code>（②タスク管理）のPATCHで期限(<code>due_date</code>)を更新した際に、内部で通知フラグがリセットされる仕組みで動く。専用のAPIエンドポイントは持たない。</p>
+
+    <h3 class="block-title">4. DB項目</h3>
+    <div class="note-box">
+      型名の「<code>?</code>」は「未入力（null）も許される項目」という意味（C#のnull許容型）。
+    </div>
+    <p>タスクの期限通知用のカラム（<code>Task.DueDateNotificationSent</code>）は「② タスク管理」タブのDB項目に記載済み。ここでは汎用リマインダー専用のテーブルのみ記載する。</p>
+
+    <h4 class="sub-title">4-1. Reminder（汎用リマインダー）</h4>
+    <table class="spec-table">
+      <tr><th>カラム名</th><th>型</th><th>説明</th></tr>
+      <tr><td>Id</td><td>int（主キー）</td><td>リマインダーの一意なID。</td></tr>
+      <tr><td>UserId</td><td>int（外部キー→Users）</td><td>所有者ユーザー。ユーザー削除時はカスケード削除（紐づくリマインダーも消える）。</td></tr>
+      <tr><td>Title</td><td>string（必須、最大200文字）</td><td>タイトル。通知メールの件名・本文に使う。</td></tr>
+      <tr><td>Memo</td><td>string?（最大1000文字）</td><td>補足メモ（任意）。</td></tr>
+      <tr><td>NotifyAt</td><td>DateTime</td><td>通知を送信する日時（UTC）。</td></tr>
+      <tr><td>IsSent</td><td>bool（デフォルトfalse）</td><td>送信済みかどうか。二重送信を防ぐためのフラグ。</td></tr>
+      <tr><td>CreatedAt</td><td>DateTime</td><td>作成日時（UTC）。</td></tr>
+    </table>
 
   </section>
 
