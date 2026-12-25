@@ -210,17 +210,24 @@ Webアプリとして常時稼働させたい。今後もClaude Codeで編集を
   （`Models/Reminder.cs`、`Controllers/RemindersController.cs`、`Pages/Reminders.cshtml`）。
 - 両方とも、1分おきに動くバックグラウンド処理（`Services/NotificationBackgroundService.cs`）が
   送るべき通知を検知し、`Services/NotificationEmailSender.cs`経由でメールを送信する。
-- **メール送信は外部配送サービス（SendGrid等）を使わず、Gmailアカウント1件のSMTPを直接使う方式**
-  （ユーザー指示により「ほかのサービスは使わない」と明確に決定）。送信専用に新規作成したGmailアカウント
-  （`wprojectdecember@gmail.com`）を使用。2段階認証を有効化した上で発行した「アプリパスワード」を
-  Renderの環境変数（`Notification__Email` / `Notification__AppPassword`）経由で渡す
-  （appsettings.jsonには書かない。ConnectionStringsと同じ方針）。
+- **メール送信方式（2段階の経緯あり）**:
+  1. 当初はGmailアカウント1件のSMTPを直接使う方式で実装（ユーザー指示により「外部配送サービスは
+     使わない」と決定。送信専用に新規作成したGmailアカウント`wprojectdecember@gmail.com`、
+     2段階認証を有効化した上で発行した「アプリパスワード」を使用）。
+  2. **しかし実機デプロイで検証したところ、Renderの無料プランがアウトバウンドのSMTPポート(587)を
+     ブロックしており、Gmail SMTPへの接続がタイムアウトして送信できないことが判明した。**
+     そのため、HTTPS経由のメール配送API「**Resend**」（無料枠、クレジットカード登録不要）を使う
+     方式に変更し、解決した（SMTP直接送信は本プロジェクトのホスティング環境では実現不可だった）。
+  - 現在の送信元アドレスは、Resend無料枠の制約上、検証済み独自ドメインが無いと使えない固定アドレス
+    `onboarding@resend.dev`（ユーザー指示により許容）。
+  - Resend APIキーはRenderの環境変数`Notification__ResendApiKey`経由で渡す
+    （appsettings.jsonには書かない。ConnectionStringsと同じ方針。旧`Notification__Email`/
+    `Notification__AppPassword`は削除済み）。
+  - 実際にRenderの本番環境で`/reminders`からテスト送信し、メールが届くことを確認済み（2026-12-25）。
 - 通知先メールアドレスは、既存の`Profile.Email`（プロフィール画面で登録するメールアドレス）をそのまま使う。
   未登録の場合は送信をスキップする（エラーにはしない）。`/reminders`画面にも未登録時の警告を表示する。
 - DBマイグレーション`AddNotificationFeature`を追加済み（`Task.DueDateNotificationSent`カラム追加、
   `Reminders`テーブル新規作成）。
-- Renderの環境変数設定はユーザーがRender画面で入力済み（`Notification__Email`、`Notification__AppPassword`）。
-  **まだ「Save, rebuild, and deploy」は押していない**（コード側のpush後にまとめて反映する想定）。
 - テスト: `tests_dotnet/ProjectDecember.Api.Tests/ReminderTests.cs`で汎用リマインダーのCRUD・
-  アクセス制御を検証（115件全パス）。実際のメール送信（Gmail SMTP）は自動テスト対象外
+  アクセス制御を検証（115件全パス）。実際のメール送信（Resend API）は自動テスト対象外
   （設定値が無いテスト環境では送信自体をスキップする設計のため）。詳細は`docs/TEST_SPEC.md`参照。
